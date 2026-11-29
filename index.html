@@ -11182,10 +11182,16 @@ async function renderTotalMumiGpmt(){
     ${head('✅ AKTIF SAJA', '#166534', '#dcfce7')}
     ${boxLabeled('MUMI + GPMT (GPSD tidak dihitung)', aktifMG)}
     ${boxLabeled('MUMI + GPMT + GPSD', aktifMGS)}
+    ${boxLabeled('👥 MUMI saja', mumiA)}
+    ${boxLabeled('🧒 GPMT saja', gpmtA)}
+    ${boxLabeled('👦 GPSD saja', gpsdA)}
 
     ${head('🌐 TOTAL (AKTIF + TIDAK AKTIF)', '#1e3a8a', '#dbeafe')}
     ${boxLabeled('MUMI + GPMT (GPSD tidak dihitung)', allMG)}
     ${boxLabeled('MUMI + GPMT + GPSD', allMGS)}
+    ${boxLabeled('👥 MUMI saja', mumiAll)}
+    ${boxLabeled('🧒 GPMT saja', gpmtAll)}
+    ${boxLabeled('👦 GPSD saja', gpsdAll)}
 
     ${head('📋 Rincian per grup (aktif / tidak aktif)', '#334155', '#f1f5f9')}
     <div style="background:#f7faf8;border-radius:8px;padding:4px 12px;">
