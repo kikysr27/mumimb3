@@ -2313,7 +2313,7 @@
         <input type="text" id="agPanggilan" placeholder="Cth: Ahmad">
         <div class="row">
           <div>
-            <label>Kontak (WA/HP)</label>
+            <label>No. WhatsApp Anggota</label>
             <input type="text" id="agKontak" placeholder="0812xxxx">
           </div>
           <div>
@@ -2323,6 +2323,16 @@
               <option value="tidak_aktif">Tidak Aktif</option>
             </select>
           </div>
+        </div>
+<div style="margin:6px 0 10px;padding:10px;background:#f0f7f3;border:1.5px solid #d4e8dc;border-radius:10px;">
+          <label style="margin-top:0;">📞 Kontak Orang Tua / Wali <span style="font-weight:400;color:#7a9585;">(maks. 2)</span></label>
+          <div style="font-size:11px;color:#b45309;margin:-4px 0 6px;line-height:1.4;">⚠️ Minimal 1 nomor WhatsApp wajib diisi — <b>diisi oleh Sekretaris</b>.</div>
+          <div style="font-weight:700;font-size:12px;color:#1a6644;margin:8px 0 2px;">Kontak 1</div>
+          <label style="font-size:11px;">Nama Orang Tua / Yang Bisa Dihubungi</label><input type="text" id="agW1Nama" placeholder="Cth: Budi (Ayah)">
+          <label style="font-size:11px;">No. WhatsApp</label><input type="tel" inputmode="tel" id="agW1Hp" placeholder="0812xxxx">
+          <div style="font-weight:700;font-size:12px;color:#1a6644;margin:8px 0 2px;">Kontak 2</div>
+          <label style="font-size:11px;">Nama Orang Tua / Yang Bisa Dihubungi</label><input type="text" id="agW2Nama" placeholder="Cth: Siti (Ibu)">
+          <label style="font-size:11px;">No. WhatsApp</label><input type="tel" inputmode="tel" id="agW2Hp" placeholder="0812xxxx">
         </div>
         <label>Tempat Tinggal (Alamat)</label>
         <input type="text" id="agAlamat" placeholder="Cth: Jl. Mawar No. 5, Bekasi">
@@ -2625,6 +2635,18 @@
           <input type="text" id="gpmt_nama" placeholder="Cth: Ahmad bin Yusuf">
           <label>Nama Panggilan</label>
           <input type="text" id="gpmt_panggilan" placeholder="Cth: Ahmad">
+          <label>No. WhatsApp Anak <span style="font-weight:400;color:#7a9585;">(jika ada)</span></label>
+          <input type="tel" inputmode="tel" id="gpmt_kontak" placeholder="0812xxxx">
+          <div style="margin:6px 0 10px;padding:10px;background:#f0f7f3;border:1.5px solid #d4e8dc;border-radius:10px;">
+          <label style="margin-top:0;">📞 Kontak Orang Tua / Wali <span style="font-weight:400;color:#7a9585;">(maks. 2)</span></label>
+          <div style="font-size:11px;color:#b45309;margin:-4px 0 6px;line-height:1.4;">⚠️ Minimal 1 nomor WhatsApp wajib diisi — <b>diisi oleh Sekretaris</b>.</div>
+          <div style="font-weight:700;font-size:12px;color:#1a6644;margin:8px 0 2px;">Kontak 1</div>
+          <label style="font-size:11px;">Nama Orang Tua / Yang Bisa Dihubungi</label><input type="text" id="gpmt_w1nama" placeholder="Cth: Budi (Ayah)">
+          <label style="font-size:11px;">No. WhatsApp</label><input type="tel" inputmode="tel" id="gpmt_w1hp" placeholder="0812xxxx">
+          <div style="font-weight:700;font-size:12px;color:#1a6644;margin:8px 0 2px;">Kontak 2</div>
+          <label style="font-size:11px;">Nama Orang Tua / Yang Bisa Dihubungi</label><input type="text" id="gpmt_w2nama" placeholder="Cth: Siti (Ibu)">
+          <label style="font-size:11px;">No. WhatsApp</label><input type="tel" inputmode="tel" id="gpmt_w2hp" placeholder="0812xxxx">
+        </div>
           <label>Jenis Kelamin</label>
           <div style="display:flex;gap:14px;margin:6px 0 10px;">
             <label style="display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;font-size:14px;"><input type="radio" name="gpmt_jk" value="laki-laki" style="accent-color:#1a6644;width:16px;height:16px;"> ♂ Laki-laki</label>
@@ -2674,6 +2696,18 @@
           <input type="text" id="gpsd_nama" placeholder="Cth: Ahmad bin Yusuf">
           <label>Nama Panggilan</label>
           <input type="text" id="gpsd_panggilan" placeholder="Cth: Ahmad">
+          <label>No. WhatsApp Anak <span style="font-weight:400;color:#7a9585;">(jika ada)</span></label>
+          <input type="tel" inputmode="tel" id="gpsd_kontak" placeholder="0812xxxx">
+          <div style="margin:6px 0 10px;padding:10px;background:#f0f7f3;border:1.5px solid #d4e8dc;border-radius:10px;">
+          <label style="margin-top:0;">📞 Kontak Orang Tua / Wali <span style="font-weight:400;color:#7a9585;">(maks. 2)</span></label>
+          <div style="font-size:11px;color:#b45309;margin:-4px 0 6px;line-height:1.4;">⚠️ Minimal 1 nomor WhatsApp wajib diisi — <b>diisi oleh Sekretaris</b>.</div>
+          <div style="font-weight:700;font-size:12px;color:#1a6644;margin:8px 0 2px;">Kontak 1</div>
+          <label style="font-size:11px;">Nama Orang Tua / Yang Bisa Dihubungi</label><input type="text" id="gpsd_w1nama" placeholder="Cth: Budi (Ayah)">
+          <label style="font-size:11px;">No. WhatsApp</label><input type="tel" inputmode="tel" id="gpsd_w1hp" placeholder="0812xxxx">
+          <div style="font-weight:700;font-size:12px;color:#1a6644;margin:8px 0 2px;">Kontak 2</div>
+          <label style="font-size:11px;">Nama Orang Tua / Yang Bisa Dihubungi</label><input type="text" id="gpsd_w2nama" placeholder="Cth: Siti (Ibu)">
+          <label style="font-size:11px;">No. WhatsApp</label><input type="tel" inputmode="tel" id="gpsd_w2hp" placeholder="0812xxxx">
+        </div>
           <label>Jenis Kelamin</label>
           <div style="display:flex;gap:14px;margin:6px 0 10px;">
             <label style="display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;font-size:14px;"><input type="radio" name="gpsd_jk" value="laki-laki" style="accent-color:#1a6644;width:16px;height:16px;"> ♂ Laki-laki</label>
@@ -4730,7 +4764,7 @@ CREATE POLICY "spin_archives_all" ON spin_archives FOR ALL USING (true) WITH CHE
       <label>Nama Panggilan</label>
       <input type="text" id="edNamaPanggilan" placeholder="Cth: Ahmad">
       <div class="row">
-        <div><label>Kontak (WA/HP)</label><input type="text" id="edKontak"></div>
+        <div><label>No. WhatsApp Anggota</label><input type="text" id="edKontak"></div>
         <div>
           <label>Status Keaktifan</label>
           <select id="edStatus">
@@ -4739,6 +4773,16 @@ CREATE POLICY "spin_archives_all" ON spin_archives FOR ALL USING (true) WITH CHE
           </select>
         </div>
       </div>
+<div style="margin:6px 0 10px;padding:10px;background:#f0f7f3;border:1.5px solid #d4e8dc;border-radius:10px;">
+          <label style="margin-top:0;">📞 Kontak Orang Tua / Wali <span style="font-weight:400;color:#7a9585;">(maks. 2)</span></label>
+          <div style="font-size:11px;color:#b45309;margin:-4px 0 6px;line-height:1.4;">⚠️ Minimal 1 nomor WhatsApp wajib diisi — <b>diisi oleh Sekretaris</b>.</div>
+          <div style="font-weight:700;font-size:12px;color:#1a6644;margin:8px 0 2px;">Kontak 1</div>
+          <label style="font-size:11px;">Nama Orang Tua / Yang Bisa Dihubungi</label><input type="text" id="edW1Nama" placeholder="Cth: Budi (Ayah)">
+          <label style="font-size:11px;">No. WhatsApp</label><input type="tel" inputmode="tel" id="edW1Hp" placeholder="0812xxxx">
+          <div style="font-weight:700;font-size:12px;color:#1a6644;margin:8px 0 2px;">Kontak 2</div>
+          <label style="font-size:11px;">Nama Orang Tua / Yang Bisa Dihubungi</label><input type="text" id="edW2Nama" placeholder="Cth: Siti (Ibu)">
+          <label style="font-size:11px;">No. WhatsApp</label><input type="tel" inputmode="tel" id="edW2Hp" placeholder="0812xxxx">
+        </div>
       <label>Kategori / Status Siswa</label>
       <select id="edKategori" onchange="toggleSekolahFields('edKategori','edSekolahBox')"></select>
       <div id="edSekolahBox" style="display:none;margin:-4px 0 14px;padding:12px;background:#f0f7f3;border-radius:10px;border:1.5px solid #d4e8dc;">
@@ -5589,6 +5633,16 @@ async function agLinkReset() {
         '<div style="display:flex;gap:18px;margin:6px 0 14px;font-size:15px;"><label style="display:flex;align-items:center;gap:6px;"><input type="radio" name="dpJK" value="laki-laki" style="width:18px;height:18px;accent-color:#1a6644;"> ♂ Laki-laki</label><label style="display:flex;align-items:center;gap:6px;"><input type="radio" name="dpJK" value="perempuan" style="width:18px;height:18px;accent-color:#1a6644;"> ♀ Perempuan</label></div>' +
         lbl('Peran / Jabatan MT (boleh pilih lebih dari satu)', true) +
         '<div style="display:flex;flex-direction:column;gap:6px;margin:6px 0 16px;">' + peranOpts.map(o => '<label style="display:flex;align-items:center;gap:8px;font-size:14px;padding:8px 10px;background:#f0f7f3;border-radius:8px;"><input type="checkbox" name="dpPeran" value="' + o[0] + '" style="width:17px;height:17px;accent-color:#1a6644;"> ' + o[1] + '</label>').join('') + '</div>' +
+        '<div style="background:#f0f7f3;border:1.5px solid #d4e8dc;border-radius:12px;padding:12px;margin:4px 0 16px;">' +
+          '<div style="font-weight:800;color:#1a6644;font-size:14px;margin-bottom:2px;">📞 Kontak Orang Tua / Yang Bisa Dihubungi</div>' +
+          '<div style="font-size:12px;color:#5b7a69;margin-bottom:8px;line-height:1.4;">Wajib diisi 2 kontak: nama + nomor WhatsApp (orang tua atau wali yang bisa dihubungi).</div>' +
+          '<div style="font-weight:700;font-size:13px;margin:6px 0 0;">Kontak 1</div>' +
+          lbl('Nama Orang Tua / Yang Bisa Dihubungi', true) + '<input id="dpW1Nama" type="text" maxlength="80" placeholder="Cth: Budi (Ayah)" style="' + fld + '">' +
+          lbl('No. WhatsApp Kontak 1', true) + '<input id="dpW1Hp" type="tel" inputmode="tel" maxlength="20" placeholder="0812xxxxxxxx" style="' + fld + '">' +
+          '<div style="font-weight:700;font-size:13px;margin:6px 0 0;">Kontak 2</div>' +
+          lbl('Nama Orang Tua / Yang Bisa Dihubungi', true) + '<input id="dpW2Nama" type="text" maxlength="80" placeholder="Cth: Siti (Ibu)" style="' + fld + '">' +
+          lbl('No. WhatsApp Kontak 2', true) + '<input id="dpW2Hp" type="tel" inputmode="tel" maxlength="20" placeholder="0812xxxxxxxx" style="' + fld + 'margin-bottom:0;">' +
+        '</div>' +
         '<button id="dpKirim" style="width:100%;padding:16px;font-size:18px;font-weight:800;border:0;border-radius:12px;background:#1a6644;color:#fff;">✅ Daftar</button>' +
         '<div id="dpErr" style="display:none;margin-top:10px;background:#fef2f2;color:#b91c1c;border-radius:8px;padding:9px 10px;font-size:13px;line-height:1.5;"></div>');
       const kat = wrap.querySelector('#dpKat');
@@ -5622,11 +5676,20 @@ async function agLinkReset() {
       if (!need('#dpTempat', 'Tempat lahir') || !need('#dpTgl', 'Tanggal lahir')) return;
       if (!jk) { err('Jenis kelamin wajib dipilih.'); return; }
       if (!peran.length) { err('Peran / jabatan MT wajib dipilih (minimal satu).'); return; }
+      const wk = [['1', '#dpW1Nama', '#dpW1Hp'], ['2', '#dpW2Nama', '#dpW2Hp']];
+      const wHp = {};
+      for (const w of wk) {
+        if (!need(w[1], 'Nama orang tua / yang bisa dihubungi (Kontak ' + w[0] + ')') || !need(w[2], 'No. WhatsApp Kontak ' + w[0])) return;
+        const h = normHP(q(w[2]).value);
+        if (!h) { q(w[2]).style.borderColor = '#dc2626'; err('Kontak ' + w[0] + ': ' + HP_MSG); q(w[2]).focus(); return; }
+        q(w[2]).value = h; wHp[w[0]] = h;
+      }
       const data = {
         nama: q('#dpNama').value.trim(), nama_panggilan: q('#dpPanggilan').value.trim(), kontak: hpOk, alamat: q('#dpAlamat').value.trim(),
         kategori_id: kat ? kat.value : '', jenis_kelamin: jk.value, peran: JSON.stringify(peran),
         tempat_lahir: q('#dpTempat').value.trim(), tanggal_lahir: q('#dpTgl').value,
         jenjang_sekolah: sekolah ? q('#dpJenjang').value : '', nama_sekolah: sekolah ? q('#dpNamaSekolah').value.trim() : '',
+        wali1_nama: q('#dpW1Nama').value.trim(), wali1_kontak: wHp['1'], wali2_nama: q('#dpW2Nama').value.trim(), wali2_kontak: wHp['2'],
       };
       const b = q('#dpKirim'); b.disabled = true; b.style.opacity = '.6'; b.textContent = 'Mengirim...';
       let r; try { r = await db.rpc('anggota_daftar_kirim', { p_kode: kode, p_data: data }); } catch (e) { r = { error: e }; }
@@ -11591,6 +11654,36 @@ function _isMissingColErr(error) {
   return error.code === '42703' || (msg.includes('column') && msg.includes('does not exist')) || msg.includes('could not find');
 }
 
+// ── Kontak orang tua/wali (maks. 2) + kompatibilitas kolom baru ──
+const _WALI_COLS = ['wali1_nama','wali1_kontak','wali2_nama','wali2_kontak'];
+const _WALI_SQL = (t) => 'ALTER TABLE ' + t + ' ADD COLUMN IF NOT EXISTS wali1_nama text, ADD COLUMN IF NOT EXISTS wali1_kontak text, ADD COLUMN IF NOT EXISTS wali2_nama text, ADD COLUMN IF NOT EXISTS wali2_kontak text' + (t === 'anggota' ? ';' : ', ADD COLUMN IF NOT EXISTS kontak text;');
+function _waliRead(ids) {
+  const v = id => (($(id) && $(id).value) || '').trim() || null;
+  return { wali1_nama: v(ids[0]), wali1_kontak: v(ids[1]), wali2_nama: v(ids[2]), wali2_kontak: v(ids[3]) };
+}
+function _waliHtml(a) {
+  const out = [];
+  [[a.wali1_nama, a.wali1_kontak], [a.wali2_nama, a.wali2_kontak]].forEach(w => {
+    if (w[0] || w[1]) out.push('👪 ' + (w[0] ? '<b>' + escapeHtml(w[0]) + '</b>' : 'Kontak') + ' — 📱 ' + (w[1] ? escapeHtml(w[1]) : '—'));
+  });
+  return out.length ? '<div class="meta" style="margin-top:2px;">' + out.join(' &nbsp;·&nbsp; ') + '</div>' : '';
+}
+// Kontak wali dianggap lengkap bila minimal 1 kontak punya nomor WhatsApp.
+function _waliKurang(a) {
+  if (!a || a.status === 'tidak_aktif' || a.alasan_keluar) return false;
+  const ok = v => String(v || '').replace(/\D/g, '').length >= 8;
+  return !(ok(a.wali1_kontak) || ok(a.wali2_kontak));
+}
+function _waliWarnBadge() {
+  return '<div style="margin-top:5px;font-size:11px;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:4px 8px;display:inline-block;line-height:1.4;">⚠️ <b>Kontak orang tua / wali belum diisi</b> (min. 1 nomor WhatsApp). <b>Wajib diisi oleh Sekretaris.</b></div>';
+}
+function _waliWarnBanner(n, label) {
+  return n ? '<div style="margin:0 0 10px;padding:10px 12px;background:#fffbeb;border:1.5px solid #fcd34d;border-radius:10px;font-size:12px;color:#78350f;line-height:1.5;">⚠️ <b>' + n + ' ' + label + ' belum punya kontak orang tua / wali.</b> Peringatan ini tetap tampil sampai minimal 1 nomor WhatsApp diisi. <b>Wajib diisi oleh Sekretaris.</b></div>' : '';
+}
+function _waliSqlNotice(t) {
+  setTimeout(() => alert('⚠️ Data tersimpan, TAPI kolom kontak orang tua/wali belum ada di tabel ' + t + ', jadi nomor itu belum tersimpan.\n\nJalankan di Supabase → SQL Editor:\n' + _WALI_SQL(t)), 150);
+}
+
 async function addAnggota() {
   const btn = document.querySelector('#sec-anggota .card button[onclick="addAnggota()"]');
   if (!_lockBtn('addAnggota', btn)) return;
@@ -11617,8 +11710,15 @@ async function addAnggota() {
       jenjang_sekolah: isSekolah ? (($('agJenjang') && $('agJenjang').value) || null) : null,
       nama_sekolah: isSekolah ? (($('agNamaSekolah') && $('agNamaSekolah').value.trim()) || null) : null,
       dicatat_oleh: currentProf.id,
+      ..._waliRead(['agW1Nama','agW1Hp','agW2Nama','agW2Hp']),
     };
     let { error } = await db.from('anggota').insert(payload);
+    if (error && _isMissingColErr(error) && /wali/i.test(error.message || '')) {
+      const _hadW = _WALI_COLS.some(c => payload[c]);
+      _WALI_COLS.forEach(c => delete payload[c]);
+      ({ error } = await db.from('anggota').insert(payload));
+      if (!error && _hadW) _waliSqlNotice('anggota');
+    }
     if (error && _isMissingColErr(error)) {
       showSekolahSqlNotice();
       delete payload.jenjang_sekolah; delete payload.nama_sekolah;
@@ -11628,6 +11728,7 @@ async function addAnggota() {
     if (error) { setMsg('agMsg', 'Gagal: ' + error.message, true); return; }
     setMsg('agMsg', '✅ Anggota tersimpan');
     $('agNama').value = ''; $('agKontak').value = ''; $('agCatatan').value = '';
+    ['agW1Nama','agW1Hp','agW2Nama','agW2Hp'].forEach(i => { if ($(i)) $(i).value = ''; });
     if ($('agAlamat')) $('agAlamat').value = '';
     if ($('agPanggilan')) $('agPanggilan').value = '';
     if ($('agSambung')) $('agSambung').checked = false;
@@ -11675,7 +11776,8 @@ function renderListAnggotaFiltered() {
   });
   const el = $('listAnggota');
   if (!el) return;
-  el.innerHTML = list.length ? list.map(a => {
+  const _nKurangAng = (anggotaFull || []).filter(_waliKurang).length;
+  el.innerHTML = list.length ? _waliWarnBanner(_nKurangAng, 'anggota') + list.map(a => {
     const kat = a.kategori_anggota ? ' · ' + escapeHtml(a.kategori_anggota.nama) : '';
     const absenBadge = (a.tampil_absensi === false)
       ? `<span style="font-size:10px;padding:2px 7px;border-radius:99px;background:#fef3c7;color:#d97706;font-weight:700;margin-left:4px;">👁 Absensi Off</span>`
@@ -11705,7 +11807,8 @@ function renderListAnggotaFiltered() {
     return `<div class="list-item">
       <div class="left">
         <div class="name">${escapeHtml(a.nama)}${panggilan}${jkBadge}${peranBadge}${absenBadge}${sambungBadge}</div>
-        <div class="meta">${a.kontak || '—'} · ${a.status}${kat}${u !== null ? ' · ' + u + ' th' : ''}${a.alamat ? ' · 🏠 ' + escapeHtml(a.alamat) : ''}</div>
+        <div class="meta">${a.kontak ? '📱 ' + escapeHtml(a.kontak) : '—'} · ${a.status}${kat}${u !== null ? ' · ' + u + ' th' : ''}${a.alamat ? ' · 🏠 ' + escapeHtml(a.alamat) : ''}</div>
+        ${_waliHtml(a)}${_waliKurang(a) ? "<br>" + _waliWarnBadge() : ""}
         <label style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#1d4ed8;margin-top:5px;cursor:pointer;font-weight:600;">
           <input type="checkbox" ${a.sambung_kelompok ? 'checked' : ''} onchange="toggleSambungKelompok(${a.id}, this.checked)" style="accent-color:#1d4ed8;width:15px;height:15px;margin:0;"> 🔗 Sambung di Kelompok <span style="font-weight:400;color:#7a9585;">(auto izin saat absensi)</span>
         </label>
@@ -11807,7 +11910,7 @@ function renderGPList(group) {
   const q = ($(group + '_search')?.value || '').toLowerCase().trim();
   const list = (gpData[group] || []).filter(a => {
     if (!q) return true;
-    return [a.nama, a.nama_panggilan, a.nama_sekolah, a.kelas_gp, a.jenjang_sekolah].join(' ').toLowerCase().includes(q);
+    return [a.nama, a.nama_panggilan, a.nama_sekolah, a.kelas_gp, a.jenjang_sekolah, a.kontak, a.wali1_nama, a.wali1_kontak, a.wali2_nama, a.wali2_kontak].join(' ').toLowerCase().includes(q);
   });
   if (!list.length) {
     listEl.innerHTML = q
@@ -11815,7 +11918,8 @@ function renderGPList(group) {
       : '<p class="muted" style="text-align:center;padding:12px;">Belum ada anak ' + _gpLabel(group) + '. Klik ➕ Tambah untuk menambah.</p>';
     return;
   }
-  listEl.innerHTML = list.map(a => {
+  const _nKurangGP = (gpData[group] || []).filter(_waliKurang).length;
+  listEl.innerHTML = _waliWarnBanner(_nKurangGP, 'anak') + list.map(a => {
     const u = hitungUmur(a.tanggal_lahir);
     const jk = a.jenis_kelamin === 'laki-laki' ? '♂ L' : a.jenis_kelamin === 'perempuan' ? '♀ P' : '';
     const sekolah = [a.jenjang_sekolah, a.nama_sekolah].filter(Boolean).map(escapeHtml).join(' · ');
@@ -11832,7 +11936,8 @@ function renderGPList(group) {
     return `<div class="list-item"${a.status === 'tidak_aktif' ? ' style="opacity:.6;"' : ''}>
       <div class="left">
         <div class="name">${escapeHtml(a.nama)}${panggilan} <span style="font-size:11px;color:${a.jenis_kelamin==='laki-laki'?'#1d4ed8':a.jenis_kelamin==='perempuan'?'#be185d':'#7a9585'};font-weight:700;">${jk}</span>${nonAktifBadge}</div>
-        <div class="meta">${sekolah || '—'}${kelas}${u!==null ? ' · 🎂 ' + u + ' th' : ''}</div>
+        <div class="meta">${sekolah || '—'}${kelas}${u!==null ? ' · 🎂 ' + u + ' th' : ''}${a.kontak ? ' · 📱 ' + escapeHtml(a.kontak) : ''}</div>
+        ${_waliHtml(a)}${_waliKurang(a) ? "<br>" + _waliWarnBadge() : ""}
         ${keluarBadge}
       </div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;flex-shrink:0;">
@@ -11854,7 +11959,7 @@ function toggleGPForm(group) {
 
 function resetGPForm(group) {
   if ($(group + '_editId')) $(group + '_editId').value = '';
-  ['nama','panggilan','tempat','tgl','sekolah','kelas'].forEach(f => { const el = $(group + '_' + f); if (el) el.value = ''; });
+  ['nama','panggilan','kontak','w1nama','w1hp','w2nama','w2hp','tempat','tgl','sekolah','kelas'].forEach(f => { const el = $(group + '_' + f); if (el) el.value = ''; });
   if ($(group + '_jenjang')) $(group + '_jenjang').selectedIndex = 0;
   if ($(group + '_status')) $(group + '_status').value = 'aktif';
   document.querySelectorAll('input[name="' + group + '_jk"]').forEach(r => r.checked = false);
@@ -11866,6 +11971,8 @@ function _gpReadForm(group) {
   return {
     nama: ($(group + '_nama').value || '').trim(),
     nama_panggilan: ($(group + '_panggilan').value || '').trim() || null,
+    kontak: ($(group + '_kontak').value || '').trim() || null,
+    ..._waliRead([group + '_w1nama', group + '_w1hp', group + '_w2nama', group + '_w2hp']),
     jenis_kelamin: jk ? jk.value : null,
     tempat_lahir: ($(group + '_tempat').value || '').trim() || null,
     tanggal_lahir: $(group + '_tgl').value || null,
@@ -11892,6 +11999,14 @@ async function saveGP(group) {
       payload.ikut_absensi = true;
       if (window.currentProf && currentProf.id) payload.dicatat_oleh = currentProf.id;
       ({ error } = await db.from(group).insert(payload));
+    }
+    // [KOMPAT] Kolom kontak/wali mungkin belum ada di database lama → simpan ulang tanpa itu + ingatkan SQL.
+    if (error && _isMissingColErr(error) && /kontak|wali/i.test(error.message || '')) {
+      const _hadK = payload.kontak || _WALI_COLS.some(c => payload[c]);
+      delete payload.kontak; _WALI_COLS.forEach(c => delete payload[c]);
+      if (editId) ({ error } = await db.from(group).update(payload).eq('id', parseInt(editId)));
+      else ({ error } = await db.from(group).insert(payload));
+      if (!error && _hadK) _waliSqlNotice(group);
     }
     // [KOMPAT] Kolom `status` mungkin belum ada di database lama → simpan ulang tanpa itu,
     // lalu ingatkan admin untuk jalankan ALTER TABLE (lihat _showGPSqlNotice).
@@ -11936,6 +12051,9 @@ function editGP(group, id) {
   if ($(group + '_editId')) $(group + '_editId').value = id;
   $(group + '_nama').value = a.nama || '';
   $(group + '_panggilan').value = a.nama_panggilan || '';
+  $(group + '_kontak').value = a.kontak || '';
+  $(group + '_w1nama').value = a.wali1_nama || ''; $(group + '_w1hp').value = a.wali1_kontak || '';
+  $(group + '_w2nama').value = a.wali2_nama || ''; $(group + '_w2hp').value = a.wali2_kontak || '';
   $(group + '_tempat').value = a.tempat_lahir || '';
   $(group + '_tgl').value = a.tanggal_lahir || '';
   if ($(group + '_jenjang')) $(group + '_jenjang').value = a.jenjang_sekolah || 'SD';
@@ -13346,6 +13464,7 @@ function openAnggotaEdit(id) {
   $('edNama').value    = a.nama || '';
   if ($('edNamaPanggilan')) $('edNamaPanggilan').value = a.nama_panggilan || '';
   $('edKontak').value  = a.kontak || '';
+  if ($('edW1Nama')) { $('edW1Nama').value = a.wali1_nama || ''; $('edW1Hp').value = a.wali1_kontak || ''; $('edW2Nama').value = a.wali2_nama || ''; $('edW2Hp').value = a.wali2_kontak || ''; }
   $('edStatus').value  = a.status || 'aktif';
   $('edKategori').innerHTML = '<option value="">— Tanpa kategori —</option>' +
     kategoriCache.map(k => `<option value="${k.id}">${escapeHtml(k.nama)}</option>`).join('');
@@ -13411,8 +13530,15 @@ async function saveAnggotaEdit() {
     tanggal_lahir:    $('edTglLahir').value || null,
     jenjang_sekolah:  isSekolah ? (($('edJenjang') && $('edJenjang').value) || null) : null,
     nama_sekolah:     isSekolah ? (($('edNamaSekolah') && $('edNamaSekolah').value.trim()) || null) : null,
+    ..._waliRead(['edW1Nama','edW1Hp','edW2Nama','edW2Hp']),
   };
   let { error } = await db.from('anggota').update(payload).eq('id', currentAnggotaId);
+  if (error && _isMissingColErr(error) && /wali/i.test(error.message || '')) {
+    const _hadW = _WALI_COLS.some(c => payload[c]);
+    _WALI_COLS.forEach(c => delete payload[c]);
+    ({ error } = await db.from('anggota').update(payload).eq('id', currentAnggotaId));
+    if (!error && _hadW) _waliSqlNotice('anggota');
+  }
   if (error && _isMissingColErr(error)) {
     showSekolahSqlNotice();
     delete payload.jenjang_sekolah; delete payload.nama_sekolah;
