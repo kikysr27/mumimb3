@@ -6435,7 +6435,10 @@ db.auth.onAuthStateChange((event) => {
         (data.late.length ? '⏰ <b>Terlambat (' + data.late.length + ')</b> — tugas yang sudah melewati deadline.<br>' : '') +
         (data.progress.length ? '🟢 <b>On-progress (' + data.progress.length + ')</b> — tugas yang sedang berjalan.' : '') +
       '</div>';
-      footHtml = '<div style="padding:10px 14px;border-top:1px solid #e5e7eb;background:#f9fafb;"><button onclick="document.getElementById(\'taskNotifModal\').remove()" style="width:100%;padding:12px;border:0;border-radius:10px;background:#1a6644;color:#fff;font-weight:800;font-size:14px;cursor:pointer;">✅ Sudah Saya Baca — Lanjut ke Menu</button></div>';
+      footHtml = '<div style="padding:10px 14px;border-top:1px solid #e5e7eb;background:#f9fafb;">' +
+        '<div id="gateHint" style="font-size:11px;color:#b45309;font-weight:600;margin-bottom:6px;text-align:center;">⬇️ Scroll sampai paling bawah dulu untuk bisa melanjutkan</div>' +
+        '<label id="gateAgreeLbl" style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#9ca3af;margin-bottom:8px;cursor:not-allowed;"><input type="checkbox" id="gateAgree" disabled style="width:18px;height:18px;margin:0;accent-color:#1a6644;"> Saya sudah membaca &amp; mengerti peringatan di atas</label>' +
+        '<button id="gateOk" disabled onclick="document.getElementById(\'taskNotifModal\').remove()" style="width:100%;padding:12px;border:0;border-radius:10px;background:#1a6644;color:#fff;font-weight:800;font-size:14px;cursor:not-allowed;opacity:.45;">✅ Sudah Saya Baca — Lanjut ke Menu</button></div>';
     }
     modal.innerHTML =
       '<div onclick="event.stopPropagation()" style="background:#fff;border-radius:14px;max-width:' + (full ? '640px' : '520px') + ';width:100%;max-height:' + (full ? 'calc(100vh - 24px)' : '82vh') + ';display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.35);">' +
@@ -6448,14 +6451,38 @@ db.auth.onAuthStateChange((event) => {
               '<span style="color:#fde68a;">' + data.kontak.length + ' kontak wali belum lengkap</span>' +
             '</div>' +
           '</div>' +
-          '<button onclick="document.getElementById(\'taskNotifModal\').remove()"' +
-            ' style="background:rgba(255,255,255,.2);border:none;color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:18px;font-weight:700;line-height:1;">×</button>' +
+          (full ? '' : ('<button onclick="document.getElementById(\'taskNotifModal\').remove()"' +
+            ' style="background:rgba(255,255,255,.2);border:none;color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:18px;font-weight:700;line-height:1;">×</button>')) +
         '</div>' +
         introHtml +
-        '<div style="overflow-y:auto;flex:1;">' + listHtml + '</div>' +
+        '<div id="gateScroll" style="overflow-y:auto;flex:1;">' + listHtml + '</div>' +
         footHtml +
       '</div>';
     document.body.appendChild(modal);
+
+    // Mode wajib-baca: kotak setuju baru aktif setelah scroll sampai bawah; tombol lanjut aktif setelah kotak dicentang.
+    if (full) {
+      var sc = document.getElementById('gateScroll'), chk = document.getElementById('gateAgree'),
+          okb = document.getElementById('gateOk'), hint = document.getElementById('gateHint'),
+          lbl = document.getElementById('gateAgreeLbl');
+      var unlocked = false;
+      var syncBtn = function() {
+        var on = unlocked && chk.checked;
+        okb.disabled = !on; okb.style.opacity = on ? '1' : '.45'; okb.style.cursor = on ? 'pointer' : 'not-allowed';
+      };
+      var checkBottom = function() {
+        if (unlocked || !sc) return;
+        if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 6) {
+          unlocked = true;
+          chk.disabled = false; lbl.style.color = '#111827'; lbl.style.cursor = 'pointer';
+          hint.style.color = '#16a34a'; hint.textContent = '✔️ Sudah sampai bawah — centang kotak lalu tekan tombol lanjut';
+          syncBtn();
+        }
+      };
+      if (sc) sc.addEventListener('scroll', checkBottom);
+      chk.addEventListener('change', syncBtn);
+      setTimeout(checkBottom, 150);   // kalau isi pendek (tidak perlu scroll) langsung terbuka
+    }
   };
 
   // Klik item kontak kosong → buka form edit anggota / anak GP terkait
