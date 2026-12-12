@@ -15546,7 +15546,7 @@ function renderRekapIzinGrafik() {
       <div id="izBoxA" style="position:relative;height:220px;"><canvas id="izChartA"></canvas></div>
     </div>
     <div class="stat" style="text-align:left;padding:10px;margin-top:10px;">
-      <div style="font-weight:700;font-size:13px;color:#1a6644;margin-bottom:6px;">📊 GABUNGAN: IZIN PER PERTEMUAN (DITUMPUK PER ALASAN)</div>
+      <div style="font-weight:700;font-size:13px;color:#1a6644;margin-bottom:6px;">📊 GABUNGAN: IZIN PER PERTEMUAN (BERDAMPINGAN PER ALASAN)</div>
       <div style="position:relative;height:260px;"><canvas id="izChartB"></canvas></div>
     </div>
     <div class="stat" style="text-align:left;padding:10px;margin-top:10px;">
@@ -15581,7 +15581,7 @@ function izRender() {
     _izChart.B = new Chart($('izChartB'), { type: 'bar',
       data: { labels: lab, datasets: kats.map(k => ({ label: k, data: mt.map(m => m.c[k] || 0), backgroundColor: IZ_COL[k] || '#9ca3af', borderRadius: 2 })) },
       options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-        scales: { x: { stacked: true, ticks: { font: { size: 9 }, maxRotation: 60, autoSkip: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
+        scales: { x: { ticks: { font: { size: 9 }, maxRotation: 60, autoSkip: false } }, y: { beginAtZero: true, ticks: { precision: 0 } } },
         plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } } });
   }
   // C) tabel per siswa: hadir, izin total, rincian izin per alasan
