@@ -2762,6 +2762,16 @@
           <div class="muted" style="font-size:11px;margin-bottom:8px;">QR dibuat otomatis untuk sesi ini. Anggota scan, mengetik nama lengkapnya + membuat PIN sendiri (cukup sekali — HP mengingat), lalu tekan Hadir atau Izin; selama jam masih buka mereka bisa mengubahnya sendiri. <b>Hanya bisa diisi tepat di jam buka–tutup</b> (dihitung dengan jam server): tidak lebih awal, tidak lebih lambat. Setelah jam tutup, yang belum mengisi otomatis Tidak Hadir. Yang tidak punya HP atau salah isi, admin tetap bisa input/ubah manual di bawah.</div>
           <div id="qrErr" style="display:none;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:8px;padding:8px 10px;font-size:12px;margin-bottom:8px;"></div>
           <div id="qrNote" style="display:none;background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:8px 10px;font-size:12px;margin-bottom:8px;line-height:1.5;"></div>
+          <!-- Pilih cara bagi link: sendiri-sendiri ATAU gabungan (hanya muncul jika 1 hari > 1 sesi) -->
+          <div id="qrShareBox" style="display:none;margin-bottom:10px;background:#fff;border:1.5px solid #2d9e6b;border-radius:10px;padding:8px 12px;">
+            <div style="font-size:12px;font-weight:800;color:#1a6644;margin-bottom:2px;">📲 CARA BAGI LINK (PILIH SALAH SATU)</div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:3px 0;cursor:pointer;">
+              <input type="radio" name="qrShare" value="sendiri" onchange="qrShareSet('sendiri')" style="width:17px;height:17px;margin:0;accent-color:#1a6644;"> Sendiri-sendiri (1 link per sesi)
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:3px 0;cursor:pointer;">
+              <input type="radio" name="qrShare" value="gabungan" onchange="qrShareSet('gabungan')" style="width:17px;height:17px;margin:0;accent-color:#1a6644;"> Gabungan (1 link untuk semua sesi hari ini)
+            </label>
+          </div>
           <div id="qrBody" style="display:none;">
             <div style="font-size:12px;font-weight:800;color:#1a6644;margin-bottom:4px;">⏱️ QR bisa dipakai sampai kapan?</div>
             <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:4px 0;cursor:pointer;">
@@ -2799,6 +2809,11 @@
             <div style="font-size:13px;font-weight:800;color:#1a6644;margin-bottom:2px;">🔗 Link Gabungan (beberapa sesi dalam 1 hari)</div>
             <div class="muted" style="font-size:11px;margin-bottom:8px;line-height:1.6;">Di tanggal ini ada lebih dari 1 sesi. <b>Centang sesi yang mau digabung</b> jadi <b>1 link saja</b> (mis. Magrib &amp; Isya). Anggota cukup buka 1 link, lalu pilih <b>Hadir / Izin</b> untuk setiap sesi. Link per sesi di atas tetap bisa dipakai.</div>
             <div id="qrGabList" style="font-size:13px;line-height:2;"></div>
+            <div id="qrGabJamBtn" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+              <button class="small" onclick="qrGabSimpanJam()">💾 Simpan Jam Gabungan</button>
+              <button class="small secondary" onclick="qrGabResetJam()">⏱️ Kembalikan ke Jam Sesi</button>
+            </div>
+            <div class="muted" style="font-size:10px;margin-top:4px;">Atur jam buka–tutup tiap sesi. Anggota hanya bisa mengisi sesi yang jamnya sedang buka.</div>
             <div style="text-align:center;margin-top:10px;">
               <div id="qrGabCanvas" style="display:inline-block;background:#fff;padding:10px;border-radius:10px;"></div>
               <div style="margin-top:6px;"><a id="qrGabLink" href="#" target="_blank" rel="noopener" style="font-size:11px;word-break:break-all;max-width:320px;display:inline-block;color:#1a6644;font-weight:700;text-decoration:underline;"></a></div>
@@ -5415,9 +5430,9 @@ async function qrGabLoad() {
   const box = $('qrGabBox'); if (!box) return;
   const tgl = $('absTanggal').value;
   const sesiHari = tgl ? sesiCache.filter(x => String(x.tanggal || '').slice(0, 10) === tgl) : [];
-  if (sesiHari.length < 2) { box.style.display = 'none'; _qrGab = []; return; }
+  if (sesiHari.length < 2) { box.style.display = 'none'; _qrGab = []; qrApplyShareMode(); return; }
   const q = await db.from('absen_qr').select('*').eq('tanggal', tgl);
-  if (q.error) { box.style.display = 'none'; return; }
+  if (q.error) { box.style.display = 'none'; _qrGab = []; qrApplyShareMode(); return; }
   const by = {}; (q.data || []).forEach(r => { by[r.sesi_id] = r; });
   if (canEditMenu('absensi')) {
     for (const sc of sesiHari) {
@@ -5432,10 +5447,54 @@ async function qrGabLoad() {
     const j = g.sesi.jam_mulai ? String(g.sesi.jam_mulai).slice(0, 5) + (g.sesi.jam_selesai ? '–' + String(g.sesi.jam_selesai).slice(0, 5) : '') : '';
     return '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;">' +
       '<input type="checkbox" ' + (g.row && !_qrGabOff[g.key] ? 'checked ' : '') + (g.row ? '' : 'disabled ') + 'onchange="qrGabToggle(' + i + ',this.checked)" style="width:17px;height:17px;margin:0;accent-color:#1a6644;">' +
-      '<span>' + _esc(g.sesi.nama) + (j ? ' <span class="muted">(' + j + ')</span>' : '') + (g.row ? '' : ' <span style="color:#b45309;font-size:11px;">— belum ada QR (isi jam sesi di Kelola Sesi)</span>') + '</span></label>';
+      '<span>' + _esc(g.sesi.nama) + (j ? ' <span class="muted">(' + j + ')</span>' : '') + (g.row ? '' : ' <span style="color:#b45309;font-size:11px;">— belum ada QR (isi jam sesi di Kelola Sesi)</span>') + '</span></label>' +
+      (g.row ? '<div class="row" style="margin:0 0 6px 25px;gap:6px;"><div><label style="font-size:10px;">Dibuka</label><input type="datetime-local" id="qrGabB_' + i + '" value="' + _qrLocalDT(new Date(g.row.buka)) + '"' + (canEditMenu('absensi') ? '' : ' disabled') + '></div>' +
+        '<div><label style="font-size:10px;">Ditutup</label><input type="datetime-local" id="qrGabT_' + i + '" value="' + _qrLocalDT(new Date(g.row.tutup)) + '"' + (canEditMenu('absensi') ? '' : ' disabled') + '></div></div>' : '');
   }).join('');
-  box.style.display = 'block';
   qrGabUpdate();
+  qrApplyShareMode();
+}
+// Pilihan cara bagi link (diingat per tanggal di perangkat admin): hanya salah satu yang aktif
+function qrShareGet() { try { return localStorage.getItem('qrShare|' + $('absTanggal').value) || 'sendiri'; } catch (e) { return 'sendiri'; } }
+function qrShareSet(m) { try { localStorage.setItem('qrShare|' + $('absTanggal').value, m); } catch (e) {} qrApplyShareMode(); }
+function qrApplyShareMode() {
+  const bx = $('qrShareBox'), body = $('qrBody'), gab = $('qrGabBox');
+  if (!bx || !gab) return;
+  const multi = _qrGab.length >= 2;
+  bx.style.display = multi ? 'block' : 'none';
+  if (!multi) { gab.style.display = 'none'; return; }
+  const m = qrShareGet();
+  document.querySelectorAll('input[name="qrShare"]').forEach(r => { r.checked = r.value === m; });
+  body.style.display = (m === 'sendiri' && _qrCur) ? 'block' : 'none';
+  gab.style.display = m === 'gabungan' ? 'block' : 'none';
+}
+async function qrGabSimpanJam() {
+  const tasks = [];
+  for (let i = 0; i < _qrGab.length; i++) {
+    const g = _qrGab[i]; if (!g.row) continue;
+    const b = new Date($('qrGabB_' + i).value), t = new Date($('qrGabT_' + i).value);
+    if (isNaN(b) || isNaN(t)) { alert('Isi jam dibuka dan ditutup untuk sesi ' + g.sesi.nama + '.'); return; }
+    if (t <= b) { alert('Jam ditutup harus setelah jam dibuka (sesi ' + g.sesi.nama + ').'); return; }
+    tasks.push({ id: g.row.id, patch: { mode: 'custom', buka: b.toISOString(), tutup: t.toISOString(), aktif: true } });
+  }
+  for (const k of tasks) {
+    const { error } = await db.from('absen_qr').update(k.patch).eq('id', k.id);
+    if (error) { if (error.code !== 'RO_BLOCK') alert('Gagal menyimpan jam: ' + error.message); return; }
+  }
+  showToast('✅ Jam link gabungan tersimpan', 'success');
+  await qrLoadPanel(); await qrGabLoad();
+}
+async function qrGabResetJam() {
+  const tgl = $('absTanggal').value;
+  for (const g of _qrGab) {
+    if (!g.row) continue;
+    const win = _qrSesiWindow(tgl, g.sesi.id);
+    if (!win) { showToast('Sesi ' + g.sesi.nama + ' belum punya jam mulai — dilewati', 'warn'); continue; }
+    const { error } = await db.from('absen_qr').update({ mode: 'sesi', buka: win.buka.toISOString(), tutup: win.tutup.toISOString(), aktif: true }).eq('id', g.row.id);
+    if (error) { if (error.code !== 'RO_BLOCK') alert('Gagal: ' + error.message); return; }
+  }
+  showToast('⏱️ Jam kembali mengikuti jam sesi', 'success');
+  await qrLoadPanel(); await qrGabLoad();
 }
 function qrGabToggle(i, on) {
   const g = _qrGab[i]; if (!g) return;
