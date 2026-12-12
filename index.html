@@ -15516,10 +15516,88 @@ async function loadRekap() {
       <div id="rekapIzinWrap"></div>
       <div id="rekapAnalisaWrap"></div>
     </div>
-    <div id="rekapGrafikSiswa" style="margin-top:22px;"></div>`;
+    <div id="rekapGrafikSiswa" style="margin-top:22px;"></div>
+    <div id="rekapIzinGrafik" style="margin-top:22px;"></div>`;
   renderRekapTable();
   try { renderRekapIzin(); } catch (e) { console.warn('[rekap izin]', e); }
+  try { renderRekapIzinGrafik(); } catch (e) { console.warn('[grafik izin]', e); }
   gfInit();
+}
+
+// ═════ GRAFIK IZIN: alasan terbanyak, per pertemuan, dan per siswa ═════
+const IZ_COL = { 'KERJA': '#2563eb', 'SAKIT': '#dc2626', 'ACARA KELUARGA': '#7c3aed', 'LEMBUR': '#0891b2', 'ANOTHER': '#d97706', 'TANPA KATEGORI': '#9ca3af' };
+let _izChart = {};
+function _izDestroy() { Object.keys(_izChart).forEach(k => { try { _izChart[k].destroy(); } catch (e) {} }); _izChart = {}; }
+function renderRekapIzinGrafik() {
+  const box = $('rekapIzinGrafik'); if (!box) return;
+  _izDestroy();
+  if (!rekapIzinRows.length) {
+    box.innerHTML = '<div style="border-top:2px solid #e0ece5;padding-top:16px;"><h2 style="font-size:14px;margin-bottom:4px;">🟡 GRAFIK IZIN</h2><p class="muted" style="font-size:12px;">Belum ada data izin pada periode ini.</p></div>';
+    return;
+  }
+  const names = [...new Set(rekapRows.map(r => r.nama))].sort((a, b) => a.localeCompare(b));
+  box.innerHTML = `<div style="border-top:2px solid #e0ece5;padding-top:16px;">
+    <h2 style="font-size:14px;margin-bottom:4px;">🟡 GRAFIK IZIN — ${escapeHtml(String(rekapMeta.label || '').toUpperCase())}</h2>
+    <div class="muted" style="font-size:11px;margin-bottom:8px;">Alasan izin apa yang paling tinggi, kapan terjadinya, dan rincian izin tiap siswa. Ikut periode rekap di atas.</div>
+    <label>Siswa</label>
+    <select id="izSiswa" onchange="izRender()"><option value="">Semua siswa</option>${names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('')}</select>
+    <div class="stat" style="text-align:left;padding:10px;margin-top:10px;">
+      <div style="font-weight:700;font-size:13px;color:#1a6644;margin-bottom:6px;">🏆 ALASAN IZIN TERBANYAK</div>
+      <div id="izBoxA" style="position:relative;height:220px;"><canvas id="izChartA"></canvas></div>
+    </div>
+    <div class="stat" style="text-align:left;padding:10px;margin-top:10px;">
+      <div style="font-weight:700;font-size:13px;color:#1a6644;margin-bottom:6px;">📊 GABUNGAN: IZIN PER PERTEMUAN (DITUMPUK PER ALASAN)</div>
+      <div style="position:relative;height:260px;"><canvas id="izChartB"></canvas></div>
+    </div>
+    <div class="stat" style="text-align:left;padding:10px;margin-top:10px;">
+      <div style="font-weight:700;font-size:13px;color:#1a6644;margin-bottom:6px;">👤 KEHADIRAN &amp; IZIN PER SISWA</div>
+      <div id="izTabel" style="overflow-x:auto;"></div>
+    </div>
+    <div id="izDetail" style="margin-top:10px;"></div>
+  </div>`;
+  izRender();
+}
+function izRender() {
+  const sel = ($('izSiswa') || {}).value || '';
+  const all = rekapIzinRows.map(r => Object.assign({}, r, _izinParse(r.alasan)));
+  const rows = sel ? all.filter(r => r.nama === sel) : all;
+  _izDestroy();
+  const hasChart = typeof Chart !== 'undefined';
+  // A) alasan terbanyak (batang mendatar, urut dari tertinggi)
+  const hit = {}; rows.forEach(r => { hit[r.kat] = (hit[r.kat] || 0) + 1; });
+  const kats = Object.keys(hit).sort((a, b) => hit[b] - hit[a]);
+  if (hasChart && $('izChartA')) {
+    if (!kats.length) { $('izBoxA').innerHTML = '<p class="muted" style="font-size:12px;">Tidak ada izin.</p>'; }
+    else _izChart.A = new Chart($('izChartA'), { type: 'bar',
+      data: { labels: kats, datasets: [{ label: 'Jumlah izin', data: kats.map(k => hit[k]), backgroundColor: kats.map(k => IZ_COL[k] || '#9ca3af'), borderRadius: 3 }] },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { ticks: { font: { size: 11, weight: 'bold' } } } } } });
+  }
+  // B) per pertemuan, ditumpuk per alasan
+  const mk = {}; rows.forEach(r => { const k = r.tanggal + '|' + r.sesi; (mk[k] = mk[k] || { tanggal: r.tanggal, sesi: r.sesi, c: {} }).c[r.kat] = ((mk[k] || {}).c || {})[r.kat] + 1 || 1; });
+  const mt = Object.values(mk).sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.sesi.localeCompare(b.sesi));
+  if (hasChart && $('izChartB') && mt.length) {
+    const lab = mt.map(m => m.tanggal.slice(8, 10) + '/' + m.tanggal.slice(5, 7) + ' ' + String(m.sesi).toUpperCase());
+    _izChart.B = new Chart($('izChartB'), { type: 'bar',
+      data: { labels: lab, datasets: kats.map(k => ({ label: k, data: mt.map(m => m.c[k] || 0), backgroundColor: IZ_COL[k] || '#9ca3af', borderRadius: 2 })) },
+      options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+        scales: { x: { stacked: true, ticks: { font: { size: 9 }, maxRotation: 60, autoSkip: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } } });
+  }
+  // C) tabel per siswa: hadir, izin total, rincian izin per alasan
+  const per = {}; all.forEach(r => { (per[r.nama] = per[r.nama] || {})[r.kat] = ((per[r.nama] || {})[r.kat] || 0) + 1; });
+  const cols = ABS_IZIN_KAT.concat(['TANPA KATEGORI']).filter(k => all.some(r => r.kat === k));
+  let tb = rekapRows.filter(r => !sel || r.nama === sel).map(r => ({ nama: r.nama, hadir: r.hadir, izin: r.izin, d: per[r.nama] || {} }));
+  tb.sort((a, b) => b.izin - a.izin || a.nama.localeCompare(b.nama));
+  const th = 'padding:6px 8px;background:#1a6644;color:#fff;font-size:11px;white-space:nowrap;text-align:center;';
+  const td = 'padding:6px 8px;border-bottom:1px solid #e0ece5;font-size:11px;text-align:center;';
+  $('izTabel').innerHTML = '<table style="width:100%;border-collapse:collapse;"><thead><tr><th style="' + th + 'text-align:left;">NAMA</th><th style="' + th + '">HADIR</th><th style="' + th + '">IZIN</th>' +
+    cols.map(k => '<th style="' + th + '">' + k + '</th>').join('') + '</tr></thead><tbody>' +
+    tb.map(r => '<tr><td style="' + td + 'text-align:left;font-weight:700;">' + escapeHtml(r.nama) + '</td><td style="' + td + 'color:#16a34a;font-weight:800;">' + r.hadir + '</td><td style="' + td + 'color:#d97706;font-weight:800;">' + r.izin + '</td>' +
+      cols.map(k => '<td style="' + td + '">' + (r.d[k] || '-') + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+  // D) rincian izin siswa yang dipilih
+  $('izDetail').innerHTML = sel ? '<div style="font-weight:700;font-size:13px;color:#1a6644;margin-bottom:4px;">📝 RINCIAN IZIN ' + escapeHtml(sel.toUpperCase()) + '</div>' +
+    (rows.length ? rows.slice().sort((a, b) => a.tanggal.localeCompare(b.tanggal)).map(r => '<div style="font-size:12px;padding:5px 0;border-bottom:1px solid #e0ece5;">' + _qrFmtTgl(r.tanggal) + ' · ' + escapeHtml(String(r.sesi).toUpperCase()) + ' — <b style="color:' + (IZ_COL[r.kat] || '#444') + ';">' + r.kat + '</b>' + (r.ket && r.ket !== '-' ? ': ' + escapeHtml(r.ket) : '') + '</div>').join('') : '<p class="muted" style="font-size:12px;">Tidak ada izin.</p>') : '';
 }
 
 // Tabel laporan izin: rekap per kategori + daftar siapa izin, sesi apa, alasan apa
