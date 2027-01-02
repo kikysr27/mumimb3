@@ -33464,6 +33464,35 @@ el.querySelector('h2').textContent = '🔑 Kelola Akses Jamaah MB3';
 el.querySelector('p').textContent = 'Centang "Boleh masuk" untuk memberi akses Jamaah MB3, lalu atur menu mana yang boleh diedit. Tanpa centang edit = hanya bisa melihat.';
 
 let daftar = {};
+// ── Pemisahan sistem: akun "Pengurus Jamaah MB3 saja" tidak melihat menu & notifikasi Mumi ──
+const gaya = document.createElement('style');
+gaya.textContent = 'body.mb3-khusus .menu-grid>.menu-card:not(.mb3-menu):not([onclick="doLogout()"]),body.mb3-khusus #notifTaskBtn,body.mb3-khusus [onclick="openSearch()"],body.mb3-khusus #taskNotifModal,body.mb3-khusus #tugasModal{display:none!important}';
+document.head.appendChild(gaya);
+let cek = { id: null, hasil: false, waktu: 0 };
+const khusus = async () => {
+  const id = currentProf?.id;
+  if (!id || isMasterAdmin) { document.body.classList.remove('mb3-khusus'); return false; }
+  if (cek.id !== id || Date.now() - cek.waktu > 10000) {
+    const { data, error } = await db.from('mb3_akses').select('*').eq('user_id', id).maybeSingle();
+    cek = { id, hasil: error ? (cek.id === id && cek.hasil) : !!data?.khusus, waktu: Date.now() };
+  }
+  document.body.classList.toggle('mb3-khusus', cek.hasil);
+  document.querySelector('.topbar .brand').textContent = cek.hasil ? '🕌 Jamaah MB3' : '🕌 Mumi MB3';
+  return cek.hasil;
+};
+setInterval(() => { if (!document.hidden) khusus(); }, 1000);
+['openTaskNotif', '_showLoginAlertGate'].forEach(n => {
+  const f = window[n];
+  if (f) window[n] = async (...a) => { if (!(await khusus())) return f(...a); };
+});
+const tampilTugas = _tugasTampil;
+_tugasTampil = async (...a) => { if (!(await khusus())) tampilTugas(...a); };
+window.mb3SetKhusus = async (id, on) => {
+  const { data, error } = await db.from('mb3_akses').update({ khusus: on }).eq('user_id', id).select();
+  if (error || !data.length) mb3Err(error || { message: 'Perubahan ditolak database' });
+  else showToast('✅ Jenis login disimpan', 'success');
+  mb3LoadAkses();
+};
 mb3LoadAkses = async () => {
   $('mb3AksesCard').style.display = isMasterAdmin ? 'block' : 'none';
   if (!isMasterAdmin) return;
@@ -33475,7 +33504,7 @@ mb3LoadAkses = async () => {
     const master = p.is_master === true || p.email === 'admin@mumi.local', x = daftar[p.id];
     return `<div style="border-top:1px solid #e5e7eb;padding:8px 0;"><b>${escapeHtml(p.nama_lengkap || p.email || p.id)}${master ? ' 👑' : ''}</b><br>` +
       cek(master || x, master, 'Boleh masuk', `mb3SetAkses('${p.id}', this.checked)`) +
-      (x && !master ? '<div class="muted" style="font-size:12px;">Boleh edit:</div>' + Object.entries(MENU).map(([k, l]) => cek(x.edit?.[k] !== false, false, l, `mb3SetEdit('${p.id}','${k}',this.checked)`)).join('') : '') + '</div>';
+      (x && !master ? `<select style="width:100%;margin:4px 0;" onchange="mb3SetKhusus('${p.id}', this.value === '1')"><option value="0">Login sebagai: Pengurus Mumi + Jamaah MB3</option><option value="1" ${x.khusus ? 'selected' : ''}>Login sebagai: Pengurus Jamaah MB3 saja</option></select>` + '<div class="muted" style="font-size:12px;">Boleh edit:</div>' + Object.entries(MENU).map(([k, l]) => cek(x.edit?.[k] !== false, false, l, `mb3SetEdit('${p.id}','${k}',this.checked)`)).join('') : '') + '</div>';
   }).join('');
 };
 window.mb3SetEdit = async (id, k, on) => {
