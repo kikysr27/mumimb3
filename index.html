@@ -33327,45 +33327,56 @@ async function mb3TutupOtomatis() {
 <script>
 // ═══ QURBAN & LAPORAN JAMAAH MB3 — halaman ?mb3=..., data di tabel mb3_qurban_* ═══
 (() => {
-const mode = new URLSearchParams(location.search).get('mb3');
-// Halaman MB3 dibuka di bingkai di atas halaman utama: tidak ada muat ulang, data tetap terpisah
-let lapisan = null;
-const tutup = () => { lapisan?.remove(); lapisan = null; };
-window.mb3Tutup = () => history.state?.mb3 ? history.back() : tutup();
-window.mb3Buka = k => {
-  tutup();
-  lapisan = document.createElement('iframe');
-  lapisan.src = location.pathname + '?mb3=' + k;
-  lapisan.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#14573a;';
-  history.pushState({ mb3: k }, '');
-  document.body.appendChild(lapisan);
-};
-window.addEventListener('popstate', tutup);
-if (!['qurban', 'laporan', 'log'].includes(mode)) return;
-if (window === window.top) { history.replaceState(null, '', location.pathname); return; }
-history.pushState = () => {};
-goBack = () => parent.mb3Tutup();
-window._showLoginAlertGate = async () => {};
-document.head.insertAdjacentHTML('beforeend', '<style>#greetingPopup,#taskNotifModal,#tugasModal,.topbar{display:none!important}</style>');
+if (location.search.includes('mb3=')) history.replaceState(null, '', location.pathname);
+// Semua menu MB3 dibuka di halaman yang sama. Tabel dialihkan hanya selama menu Qurban MB3 aktif.
+let mb3 = null, sibuk = 0, membuka = false, rows = [];
+const aktif = () => mb3 === 'qurban' && (sibuk > 0 || $('menuView').style.display === 'none');
+window.mb3Aktif = aktif;
 const from = db.from.bind(db);
-db.from = t => t === 'anggota' ? { select: () => from('mb3_anggota').select('*') }
+db.from = t => !aktif() ? from(t) : t === 'anggota' ? { select: () => from('mb3_anggota').select('*') }
   : from(/^qurban_/.test(t) ? 'mb3_' + t : t);
-_gpRosterFor = async () => [];
-_auditLog = async () => {}; // aktivitas MB3 dicatat database ke mb3_log, tidak masuk Riwayat Mumi
-let dibuka = false, rows = [];
-setInterval(() => {
-  const menu = $('menuView');
-  if (dibuka) {
-    if (menu.style.display !== 'none') { menu.style.display = 'none'; const el = document.querySelector('#sec-mb3hal') || $('sec-qurban'); el.style.display = 'block'; }
-    return;
+const roster = _gpRosterFor, catat = _auditLog, buka = openSection;
+_gpRosterFor = async (...a) => aktif() ? [] : roster(...a);
+_auditLog = async (...a) => { if (!aktif()) return catat(...a); };
+// Selama Qurban MB3 masih menyimpan, jangan pindah dulu agar data tidak masuk ke Mumi
+for (const n of Object.keys(window)) {
+  const f = window[n];
+  if (!/qurban|periode/i.test(n) || f?.constructor?.name !== 'AsyncFunction') continue;
+  window[n] = async function (...a) {
+    if (mb3 !== 'qurban') return f.apply(this, a);
+    sibuk++;
+    try { return await f.apply(this, a); } finally { sibuk--; }
+  };
+}
+const hapusNanti = showUndoToast;
+showUndoToast = (label, batal, hapus) => {
+  const asal = mb3;
+  hapusNanti(label, batal, async () => {
+    if (asal !== 'qurban') return hapus();
+    const dulu = mb3; mb3 = 'qurban'; sibuk++;
+    try { await hapus(); } finally { sibuk--; mb3 = dulu; }
+  });
+};
+openSection = name => {
+  if (!membuka && ['qurban', 'saldo', 'laporan'].includes(name)) {
+    if (sibuk > 0) return showToast('Tunggu sebentar, data Qurban MB3 masih disimpan', 'error');
+    mb3 = null;
+    const h = document.querySelector('#qurbanListView h2'); if (h) h.textContent = '🐐 Tambah Periode Qurban';
   }
-  const kartu = document.querySelector('.menu-card.mb3-menu');
-  if (!kartu || kartu.style.display === 'none' || !menu.offsetParent) return;
-  dibuka = true;
-  if (mode === 'qurban') { openSection('qurban'); document.querySelector('#qurbanListView h2').textContent = '🐐 Tambah Periode Qurban Jamaah MB3'; }
-  else if (mode === 'laporan') laporan();
-  else halamanLog();
-}, 300);
+  buka(name);
+};
+window.mb3Buka = k => {
+  if (sibuk > 0) return showToast('Tunggu sebentar, data masih disimpan', 'error');
+  $('sec-mb3hal')?.remove();
+  mb3 = k; membuka = true;
+  try {
+    if (k === 'qurban') {
+      openSection('qurban');
+      backToPeriodeList();
+      document.querySelector('#qurbanListView h2').textContent = '🐐 Tambah Periode Qurban Jamaah MB3';
+    } else if (k === 'laporan') laporan(); else halamanLog();
+  } finally { membuka = false; }
+};
 
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function semua(t) {
@@ -33424,7 +33435,7 @@ async function halamanLog() {
   $('lgHari').onchange = muatLog; $('lgAksi').onchange = tampil; $('lgCari').oninput = tampil;
   muatLog();
 }
-function openSectionLap(el) { $('menuView').style.display = 'none'; el.style.display = 'block'; }
+function openSectionLap() { openSection('mb3hal'); }
 async function buat() {
   const [per, masuk, keluar] = await Promise.all(['mb3_qurban_periode','mb3_qurban_bayar','mb3_qurban_keluar'].map(semua));
   const nama = Object.fromEntries(per.map(p => [p.id, p.nama]));
@@ -33460,11 +33471,10 @@ function csv() {
 // ═══ KELOLA AKSES JAMAAH MB3 (terpisah dari Kelola Akses Mumi) ═══
 (() => {
 const MENU = { absensi: '📋 Absensi', anggota: '👥 Anggota', qurban: '🐐 Qurban' };
-const mode = new URLSearchParams(location.search).get('mb3');
 let hak = null; // null = boleh edit semua
 const asli = canEditMenu;
 canEditMenu = sec => {
-  const k = sec === 'mb3absensi' ? 'absensi' : sec === 'mb3anggota' ? 'anggota' : (sec === 'qurban' && mode === 'qurban') ? 'qurban' : null;
+  const k = sec === 'mb3absensi' ? 'absensi' : sec === 'mb3anggota' ? 'anggota' : (sec === 'qurban' && window.mb3Aktif()) ? 'qurban' : null;
   return k ? isMasterAdmin || !hak || hak[k] !== false : asli(sec);
 };
 setInterval(async () => {
