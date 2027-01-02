@@ -2029,6 +2029,9 @@
         </div>
         <div class="menu-card mb3-menu" style="display:none;" onclick="openSection('mb3absensi')"><div class="ic">📋</div><div class="lb">Absensi Jamaah MB3</div><div class="sub">Catat kehadiran</div></div>
         <div class="menu-card mb3-menu" style="display:none;" onclick="openSection('mb3anggota')"><div class="ic">👥</div><div class="lb">Anggota Jamaah MB3</div><div class="sub">Data jamaah</div></div>
+        <div class="menu-card mb3-menu" style="display:none;" onclick="location.search='?mb3=qurban'"><div class="ic">🐐</div><div class="lb">Qurban Jamaah MB3</div><div class="sub">Periode & detail dana</div></div>
+<div class="menu-card mb3-menu" style="display:none;" onclick="location.search='?mb3=laporan'"><div class="ic">📑</div><div class="lb">Laporan Jamaah MB3</div><div class="sub">Laporan qurban & PDF</div></div>
+<div class="menu-card mb3-menu" style="display:none;" onclick="mb3BukaRekap()"><div class="ic">📈</div><div class="lb">Rekap Jamaah MB3</div><div class="sub">Rekap kehadiran</div></div>
       </div>
     </div>
 
@@ -4004,6 +4007,18 @@
     <div id="sec-mb3anggota" class="section" style="display:none;">
       <button class="back" onclick="goBack()">← Menu</button>
       <div class="card">
+        <h2>🔗 Link Pendaftaran Jamaah MB3</h2>
+        <p class="muted" style="font-size:12px;">Bagikan ke jamaah baru. Mereka mengisi sendiri, lalu otomatis masuk daftar.</p>
+        <div id="mb3LinkStatus" style="font-weight:700;"></div>
+        <a id="mb3LinkUrl" target="_blank" rel="noopener" style="font-size:12px;word-break:break-all;"></a>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+          <button class="small secondary" onclick="mb3LinkSalin()">📋 Salin Link</button>
+          <button class="small secondary" onclick="window.open('https://wa.me/?text=' + encodeURIComponent('Pendaftaran Jamaah MB3: ' + $('mb3LinkUrl').href))">📤 Bagikan WA</button>
+          <button class="small secondary" id="mb3LinkToggle" onclick="mb3LinkSimpan({ aktif: !mb3Link.aktif })">Matikan Link</button>
+          <button class="small secondary" onclick="mb3LinkGanti()">🔄 Link Baru</button>
+        </div>
+      </div>
+      <div class="card">
         <h2 id="mb3AgJudul">➕ Tambah Anggota Jamaah MB3</h2>
         <label>Nama Lengkap <span style="color:#dc2626;">* wajib</span></label><input type="text" id="mb3_nama" autocapitalize="characters" style="text-transform:uppercase;" oninput="const c=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(c,c)">
         <div class="row">
@@ -4089,15 +4104,7 @@
         <button onclick="mb3TambahSesi()">Tambah Sesi</button>
         <div id="mb3SsList" style="margin-top:10px;max-height:300px;overflow-y:auto;"></div>
       </div>
-      <div class="card">
-        <h2>📈 Rekap Kehadiran</h2>
-        <div class="row">
-          <div><label>Dari</label><input type="date" id="mb3RkDari"></div>
-          <div><label>Sampai</label><input type="date" id="mb3RkSampai"></div>
-        </div>
-        <button onclick="mb3Rekap()">Tampilkan Rekap</button>
-        <div id="mb3RkHasil" style="overflow-x:auto;margin-top:10px;"></div>
-      </div>
+      <button class="secondary" onclick="mb3BukaRekap()">📈 Lihat Rekap Jamaah MB3</button>
       <div class="card" id="mb3PinCard" style="display:none;">
         <h2>🔑 PIN Jamaah MB3</h2>
         <div id="mb3PinList" style="max-height:250px;overflow-y:auto;"></div>
@@ -11161,8 +11168,9 @@ function openSection(name) {
     },
     riwayat: loadRiwayat,
     akses: () => { loadKelolAkses(); mb3LoadAkses(); },
-    mb3anggota: () => { mb3ResetForm(); mb3LoadAnggota(); mb3SampahMuat(); },
+    mb3anggota: () => { mb3ResetForm(); mb3LoadAnggota(); mb3SampahMuat(); mb3LinkMuat(); },
     mb3absensi: mb3LoadAbsensi,
+    rekap: () => mb3ModeRekap(false),
     masukan: loadMasukan,
     recycle: loadRecycle,
     kalender: loadKalender,
@@ -16015,7 +16023,7 @@ function toggleRekapMode() {
 }
 
 async function loadRekap() {
-  await _absenAutoTutup();
+  await (mb3ModeRk ? mb3TutupOtomatis() : _absenAutoTutup());
   const mode = $('rekapMode').value;
   let first, last, label;
   if (mode === 'tahun') {
@@ -16044,14 +16052,14 @@ async function loadRekap() {
   let wantGpsd = $('rekapPopGpsd') ? $('rekapPopGpsd').checked : false;
   if (!wantMumi && !wantGpmt && !wantGpsd) { wantMumi = true; if ($('rekapPopMumi')) $('rekapPopMumi').checked = true; }
   // Ambil daftar anggota yang wajib ditampilkan (tampil_absensi != false)
-  const { data: angAktif } = await db.from('anggota').select('id, tampil_absensi, status');
+  const { data: angAktif } = await rkDb().from('anggota').select('id, tampil_absensi, status');
   const tampilSet = new Set((angAktif || []).filter(a => a.status !== 'tidak_aktif' && a.tampil_absensi !== false).map(a => String(a.id)));
   const [{ data, error }, { data: sesiData }, catRes] = await Promise.all([
-    db.from('kehadiran')
+    rkDb().from('kehadiran')
       .select('anggota_id, status, alasan, tanggal, sesi_id, anggota(nama)')
       .gte('tanggal', first).lte('tanggal', last).limit(100000),
-    db.from('sesi').select('id, nama, jam_mulai, jam_selesai').order('urutan').order('id'),
-    db.from('catatan_sesi').select('sesi_id, tanggal, materi, pengajar')
+    rkDb().from('sesi').select('id, nama, jam_mulai, jam_selesai').order('urutan').order('id'),
+    rkDb().from('catatan_sesi').select('sesi_id, tanggal, materi, pengajar')
       .gte('tanggal', first).lte('tanggal', last).limit(5000),
   ]);
   if (error && wantMumi) { $('rekapResult').innerHTML = '<p class="err">Gagal: ' + error.message + '</p>'; return; }
@@ -16060,13 +16068,13 @@ async function loadRekap() {
   const gpNameMap = {};
   if (wantGpmt || wantGpsd) {
     try {
-      const { data: kg } = await db.from('kehadiran_gp')
+      const { data: kg } = await rkDb().from('kehadiran_gp')
         .select('gp_tipe, gp_id, status, alasan, tanggal, sesi_id')
         .gte('tanggal', first).lte('tanggal', last).limit(100000);
       kehGpData = (kg || []).filter(k => (k.gp_tipe === 'gpmt' && wantGpmt) || (k.gp_tipe === 'gpsd' && wantGpsd));
       if (kehGpData.length) {
-        if (wantGpmt) { const { data: g } = await db.from('gpmt').select('id, nama'); (g||[]).forEach(x => { gpNameMap['gpmt_' + x.id] = x.nama; }); }
-        if (wantGpsd) { const { data: g } = await db.from('gpsd').select('id, nama'); (g||[]).forEach(x => { gpNameMap['gpsd_' + x.id] = x.nama; }); }
+        if (wantGpmt) { const { data: g } = await rkDb().from('gpmt').select('id, nama'); (g||[]).forEach(x => { gpNameMap['gpmt_' + x.id] = x.nama; }); }
+        if (wantGpsd) { const { data: g } = await rkDb().from('gpsd').select('id, nama'); (g||[]).forEach(x => { gpNameMap['gpsd_' + x.id] = x.nama; }); }
       }
     } catch(e) { kehGpData = []; }
   }
@@ -16120,14 +16128,14 @@ async function loadRekap() {
   rekapSesiStats = Object.values(sesiAgg).sort((a,b) => a.tanggal.localeCompare(b.tanggal));
   // Simpan semua anggota yang wajib tampil (hanya MUMI; anak GP hanya muncul kalau punya record)
   if (wantMumi) {
-    const { data: semuaAng } = await db.from('anggota').select('id, nama, tampil_absensi, status')
+    const { data: semuaAng } = await rkDb().from('anggota').select('id, nama, tampil_absensi, status')
       .neq('status', 'tidak_aktif');
     rekapSemuaAnggota = (semuaAng || []).filter(a => a.tampil_absensi !== false);
   } else {
     rekapSemuaAnggota = [];
   }
   const _popParts = [];
-  if (wantMumi) _popParts.push('MUMI');
+  if (wantMumi) _popParts.push(mb3ModeRk ? 'Jamaah MB3' : 'MUMI');
   if (wantGpmt) _popParts.push('GPMT');
   if (wantGpsd) _popParts.push('GPSD');
   rekapMeta = { label, sesi: sesiSet.size, siswa: rekapRows.length, pop: _popParts.join(' + ') };
@@ -16161,7 +16169,7 @@ async function loadRekap() {
     </div>
     <div id="rekapPrint" class="printable">
       <div style="text-align:center;border-bottom:2px solid #1a6644;padding-bottom:8px;margin-bottom:10px;">
-        <div style="font-size:16px;font-weight:800;color:#1a6644;">REKAP KEHADIRAN — MUMI MB3</div>
+        <div style="font-size:16px;font-weight:800;color:#1a6644;">REKAP KEHADIRAN — ${rkNama()}</div>
         <div class="muted">Periode ${rekapMeta.label} · ${rekapMeta.sesi} sesi · ${rekapMeta.siswa} siswa</div>
         <div style="font-size:12px;font-weight:700;color:#7c3aed;margin-top:2px;">👥 Populasi: ${rekapMeta.pop || 'MUMI'}</div>
       </div>
@@ -16550,12 +16558,12 @@ async function gfFetch(first, last) {
   const ck = [first, last, pop.mumi, pop.gpmt, pop.gpsd].join('|');
   if (_gfCache[ck]) return _gfCache[ck];
   if (!_gfSesiCache) {
-    const { data } = await db.from('sesi').select('id, nama, jam_mulai, jam_selesai').order('urutan').order('id');
+    const { data } = await rkDb().from('sesi').select('id, nama, jam_mulai, jam_selesai').order('urutan').order('id');
     _gfSesiCache = data || [];
   }
-  const { data: ang } = await db.from('anggota').select('id, tampil_absensi, status');
+  const { data: ang } = await rkDb().from('anggota').select('id, tampil_absensi, status');
   const tampil = new Set((ang || []).filter(a => a.status !== 'tidak_aktif' && a.tampil_absensi !== false).map(a => String(a.id)));
-  const { data: keh, error } = await db.from('kehadiran')
+  const { data: keh, error } = await rkDb().from('kehadiran')
     .select('anggota_id, status, tanggal, sesi_id, anggota(nama)')
     .gte('tanggal', first).lte('tanggal', last).limit(100000);
   if (error) console.log('[grafik siswa] gagal ambil kehadiran:', error.message);
@@ -16567,11 +16575,11 @@ async function gfFetch(first, last) {
   });
   if (pop.gpmt || pop.gpsd) {
     try {
-      const { data: kg } = await db.from('kehadiran_gp').select('gp_tipe, gp_id, status, tanggal, sesi_id')
+      const { data: kg } = await rkDb().from('kehadiran_gp').select('gp_tipe, gp_id, status, tanggal, sesi_id')
         .gte('tanggal', first).lte('tanggal', last).limit(100000);
       const nm = {};
-      if (pop.gpmt) { const { data: g } = await db.from('gpmt').select('id, nama'); (g || []).forEach(x => { nm['gpmt_' + x.id] = x.nama; }); }
-      if (pop.gpsd) { const { data: g } = await db.from('gpsd').select('id, nama'); (g || []).forEach(x => { nm['gpsd_' + x.id] = x.nama; }); }
+      if (pop.gpmt) { const { data: g } = await rkDb().from('gpmt').select('id, nama'); (g || []).forEach(x => { nm['gpmt_' + x.id] = x.nama; }); }
+      if (pop.gpsd) { const { data: g } = await rkDb().from('gpsd').select('id, nama'); (g || []).forEach(x => { nm['gpsd_' + x.id] = x.nama; }); }
       (kg || []).forEach(k => {
         if (!((k.gp_tipe === 'gpmt' && pop.gpmt) || (k.gp_tipe === 'gpsd' && pop.gpsd))) return;
         if (!real.has(k.tanggal + '#' + k.sesi_id)) return;   // jangan munculkan sesi hantu
@@ -19966,7 +19974,7 @@ function cetakRekap() {
   doc.setFillColor(26, 102, 68);
   doc.rect(0, 0, PW, 22, 'F');
   doc.setFontSize(14); doc.setTextColor(255, 255, 255); doc.setFont(undefined, 'bold');
-  doc.text('REKAP KEHADIRAN - MUMI MB3', PW / 2, 9, { align: 'center' });
+  doc.text('REKAP KEHADIRAN - ' + rkNama(), PW / 2, 9, { align: 'center' });
   doc.setFontSize(9); doc.setFont(undefined, 'normal');
   doc.text('Periode: ' + pdfSafe(rekapMeta.label) + '  |  ' + rekapMeta.sesi + ' sesi  |  ' + rekapMeta.siswa + ' siswa', PW / 2, 15, { align: 'center' });
   doc.setFontSize(8); doc.setFont(undefined, 'bold');
@@ -20501,7 +20509,7 @@ function exportRekapCSV() {
   if (!rekapRows.length) { alert('Belum ada data rekap. Tampilkan rekap dulu.'); return; }
   const sortLabel = ($('rekapSort') && $('rekapSort').selectedOptions[0]?.textContent) || 'Hadir terbanyak';
   const rows = [
-    ['REKAP KEHADIRAN MUMI MB3'],
+    ['REKAP KEHADIRAN ' + rkNama()],
     ['Periode', rekapMeta.label],
     ['Populasi', rekapMeta.pop || 'MUMI'],
     ['Jumlah Sesi', rekapMeta.sesi],
@@ -25923,6 +25931,84 @@ function _bukaWysiwygTabBaru(opts) {
   editor.focus();
 })();
 <\/script>
+<script>
+// ═══ QURBAN & LAPORAN JAMAAH MB3 — halaman ?mb3=..., data di tabel mb3_qurban_* ═══
+(() => {
+const mode = new URLSearchParams(location.search).get('mb3');
+if (mode !== 'qurban' && mode !== 'laporan') return;
+const from = db.from.bind(db);
+db.from = t => t === 'anggota' ? { select: () => from('mb3_anggota').select('*') }
+  : from(/^qurban_/.test(t) ? 'mb3_' + t : t);
+_gpRosterFor = async () => [];
+const log = _auditLog;
+_auditLog = (t, a, d, e, k) => log('mb3_' + t, a, d, e, '[Jamaah MB3] ' + (k || ''));
+let dibuka = false, rows = [];
+setInterval(() => {
+  const menu = $('menuView');
+  if (dibuka) { if (menu.style.display !== 'none') location.href = location.pathname; return; }
+  const kartu = document.querySelector('.menu-card.mb3-menu');
+  if (!kartu || kartu.style.display === 'none' || !menu.offsetParent) return;
+  dibuka = true;
+  if (mode === 'qurban') { openSection('qurban'); document.querySelector('#qurbanListView h2').textContent = '🐐 Tambah Periode Qurban Jamaah MB3'; }
+  else laporan();
+}, 300);
+
+const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function semua(t) {
+  let all = [];
+  for (let i = 0; ; i += 1000) {
+    const { data, error } = await from(t).select('*').order('id').range(i, i + 999);
+    if (error) { showToast('Gagal memuat laporan: ' + error.message, 'error'); throw error; }
+    all = all.concat(data); if (data.length < 1000) return all;
+  }
+}
+function laporan() {
+  const el = document.createElement('div');
+  el.id = 'sec-mb3lap'; el.className = 'section';
+  el.innerHTML = `<button class="back" onclick="location.href=location.pathname">← Menu</button>
+  <div class="card"><h2>📑 Laporan Qurban Jamaah MB3</h2>
+  <label>Bulan (kosongkan untuk tahunan / semua)</label><input type="month" id="mlBln">
+  <label>Tahun (dipakai jika bulan kosong)</label><input type="number" id="mlThn" placeholder="Semua tahun">
+  <button id="mlBuat">Buat Laporan</button></div>
+  <div class="card"><div id="mlHasil" style="overflow-x:auto"></div></div>
+  <button class="secondary" id="mlPdf">🖨️ Cetak / PDF</button> <button class="secondary" id="mlCsv">⬇️ Export CSV</button>`;
+  $('menuView').parentNode.appendChild(el);
+  openSectionLap(el);
+  $('mlBuat').onclick = buat; $('mlPdf').onclick = cetak; $('mlCsv').onclick = csv;
+  buat();
+}
+function openSectionLap(el) { $('menuView').style.display = 'none'; el.style.display = 'block'; }
+async function buat() {
+  const [per, masuk, keluar] = await Promise.all(['mb3_qurban_periode','mb3_qurban_bayar','mb3_qurban_keluar'].map(semua));
+  const nama = Object.fromEntries(per.map(p => [p.id, p.nama]));
+  const awalan = $('mlBln').value || $('mlThn').value;
+  const semuaRows = [
+    ...masuk.map(r => ({ tgl: r.tanggal || '', periode: nama[r.periode_id], ket: r.nama || '', masuk: +r.jumlah || 0, keluar: 0 })),
+    ...keluar.map(r => ({ tgl: r.tanggal || '', periode: nama[r.periode_id], ket: r.keterangan || r.nama || '', masuk: 0, keluar: +r.jumlah || 0 }))
+  ].sort((a, b) => a.tgl.localeCompare(b.tgl));
+  const sum = (a, k) => a.reduce((n, r) => n + r[k], 0);
+  const lalu = awalan ? semuaRows.filter(r => r.tgl.slice(0, awalan.length) < awalan) : [];
+  rows = semuaRows.filter(r => r.tgl.startsWith(awalan));
+  const awal = sum(lalu, 'masuk') - sum(lalu, 'keluar'), m = sum(rows, 'masuk'), k = sum(rows, 'keluar');
+  $('mlHasil').innerHTML = `<h3>Periode laporan: ${esc(awalan || 'Semua')}</h3>
+  <p>Saldo awal: <b>${IDR(awal)}</b><br>Pemasukan: <b>${IDR(m)}</b><br>Pengeluaran: <b>${IDR(k)}</b><br>Saldo akhir: <b>${IDR(awal + m - k)}</b></p>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="5"><tr><th>Tanggal</th><th>Periode</th><th>Keterangan</th><th>Masuk</th><th>Keluar</th></tr>
+  ${rows.map(r => `<tr><td>${esc(r.tgl)}</td><td>${esc(r.periode)}</td><td>${esc(r.ket)}</td><td>${r.masuk ? IDR(r.masuk) : ''}</td><td>${r.keluar ? IDR(r.keluar) : ''}</td></tr>`).join('') || '<tr><td colspan="5">Belum ada transaksi.</td></tr>'}</table>`;
+}
+function cetak() {
+  const w = window.open('', '_blank');
+  if (!w) return showToast('Izinkan pop-up untuk mencetak', 'error');
+  w.document.write('<meta charset="utf-8"><title>Laporan Qurban Jamaah MB3</title><body style="font-family:sans-serif"><h2>Laporan Qurban Jamaah MB3</h2>' + $('mlHasil').innerHTML);
+  w.document.close(); w.print();
+}
+function csv() {
+  const q = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + [['Tanggal','Periode','Keterangan','Masuk','Keluar'], ...rows.map(r => Object.values(r))].map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' }));
+  a.download = 'laporan-qurban-mb3.csv'; a.click();
+}
+})();
+</script>
 </body>
 </html>`;
 
@@ -32756,8 +32842,9 @@ async function mb3CekAkses() {
   const tampil = on => document.querySelectorAll('.mb3-menu').forEach(el =>
     el.style.display = on ? (el.classList.contains('menu-card') ? 'block' : 'flex') : 'none');
   tampil(false);
+  mb3ModeRekap(false);
   mb3Anggota = []; mb3Sesi = []; mb3Hadir = {}; mb3Alasan = {};
-  ['mb3AgList','mb3AbsList','mb3SsList','mb3RkHasil','mb3AksesList','mb3PinList','mb3SampahList'].forEach(i => $(i).innerHTML = '');
+  ['mb3AgList','mb3AbsList','mb3SsList','mb3AksesList','mb3PinList','mb3SampahList'].forEach(i => $(i).innerHTML = '');
   if (isMasterAdmin) return tampil(true);
   const { data } = await db.from('mb3_akses').select('user_id').eq('user_id', currentProf.id);
   tampil(!!(data && data.length));
@@ -32830,6 +32917,10 @@ async function mb3SimpanAnggota() {
   p.tampil_absensi = $('mb3_tampil_absensi').checked; p.sambung_kelompok = $('mb3_sambung_kelompok').checked;
   if (!_lockBtn('mb3ag')) return;
   try {
+    await mb3AmbilAnggota();   // daftar terbaru, termasuk yang baru daftar lewat link
+    if (mb3Anggota.some(a => a.id !== mb3EditId && _caps(a.nama) === p.nama) &&
+        (!mb3EditId || _caps(mb3Anggota.find(a => a.id === mb3EditId)?.nama) !== p.nama))
+      return showToast('Ditolak: nama ' + p.nama + ' sudah terdaftar', 'error', 6000);
     const { error } = mb3EditId ? await db.from('mb3_anggota').update(p).eq('id', mb3EditId) : await db.from('mb3_anggota').insert(p);
     if (error) return mb3Err(error);
     showToast('✅ Anggota tersimpan', 'success');
@@ -32858,8 +32949,8 @@ async function mb3Hapus(id) {
 
 // ── SESI ──
 async function mb3LoadAbsensi() {
-  if (!$('mb3Tgl').value) $('mb3Tgl').value = $('mb3SsTgl').value = $('mb3RkSampai').value = mb3Hari();
-  if (!$('mb3RkDari').value) $('mb3RkDari').value = mb3Hari().slice(0, 8) + '01';
+  if (!$('mb3Tgl').value) $('mb3Tgl').value = $('mb3SsTgl').value = mb3Hari();
+  await mb3TutupOtomatis();
   await mb3AmbilAnggota();
   await mb3LoadSesi();
   mb3PinMuat();
@@ -32943,7 +33034,8 @@ function mb3Set(id, st) {
   if (st === 'izin') {
     const al = (prompt('Alasan izin (KERJA / SAKIT / ACARA KELUARGA / LEMBUR / lainnya) beserta keterangannya:', mb3Alasan[id] || '') || '').trim();
     if (!al) return;
-    mb3Alasan[id] = al.toUpperCase();
+    const m = al.toUpperCase().match(/^(KERJA|SAKIT|ACARA KELUARGA|LEMBUR|ANOTHER)\b[\s:\-]*(.*)$/);
+    mb3Alasan[id] = m ? m[1] + ' - ' + (m[2] || '-') : 'ANOTHER - ' + al.toUpperCase();
   }
   mb3Hadir[id] = st; mb3RenderAbsen();
 }
@@ -32968,37 +33060,6 @@ async function mb3SimpanAbsen() {
     showToast('✅ Absensi tersimpan', 'success');
     await mb3MuatHadir();
   } finally { _unlockBtn('mb3abs'); }
-}
-
-// ── REKAP ──
-let mb3Baris = [];
-async function mb3Rekap() {
-  const dari = $('mb3RkDari').value, sampai = $('mb3RkSampai').value;
-  if (!dari || !sampai) return showToast('Isi rentang tanggal', 'error');
-  const d = await mb3Semuanya(() => db.from('mb3_kehadiran').select('anggota_id, sesi_id, status, mb3_sesi!inner(tanggal)')
-    .gte('mb3_sesi.tanggal', dari).lte('mb3_sesi.tanggal', sampai).order('sesi_id').order('anggota_id'));
-  if (!d) return;
-  mb3Baris = mb3Anggota.map(a => {
-    const r = d.filter(x => x.anggota_id === a.id), n = s => r.filter(x => x.status === s).length;
-    return [a.nama, n('hadir'), n('izin'), n('tidak_hadir'), r.length ? Math.round(n('hadir') / r.length * 100) + '%' : '-', r.length];
-  }).filter(b => b[5]).map(b => b.slice(0, 5));
-  const head = ['Nama','Hadir','Izin','Tdk Hadir','% Hadir'];
-  $('mb3RkHasil').innerHTML = mb3Baris.length
-    ? `<table id="mb3Tabel" style="width:100%;border-collapse:collapse;font-size:13px;"><tr>${head.map(h => `<th style="text-align:left;padding:4px;">${h}</th>`).join('')}</tr>${mb3Baris.map(b => `<tr>${b.map(c => `<td style="padding:4px;border-top:1px solid #ccc;">${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</table>
-       <button class="small secondary" onclick="mb3Csv()">⬇️ Unduh CSV</button> <button class="small secondary" onclick="mb3Cetak()">🖨️ Cetak / PDF</button>`
-    : '<p class="muted">Belum ada data di rentang ini.</p>';
-}
-function mb3Csv() {
-  const aman = c => { let s = String(c); if (/^[=+\-@]/.test(s) && s !== '-') s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-  const csv = [['Nama','Hadir','Izin','Tidak Hadir','% Hadir'], ...mb3Baris].map(b => b.map(aman).join(',')).join('\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
-  a.download = 'rekap-jamaah-mb3.csv'; a.click();
-}
-function mb3Cetak() {
-  const w = window.open('', '_blank'); if (!w) return showToast('Izinkan pop-up untuk mencetak', 'error');
-  w.document.write(`<title>Rekap Jamaah MB3</title><body style="font-family:sans-serif"><h2>Rekap Absensi Jamaah MB3</h2><p>${$('mb3RkDari').value} s/d ${$('mb3RkSampai').value}</p>${$('mb3Tabel').outerHTML}</body>`);
-  w.document.close(); w.print();
 }
 
 // ── QR (sisi pengurus) ──
@@ -33046,7 +33107,7 @@ async function mb3QrMuat() {
 async function mb3QrJam() {
   const b = $('mb3Buka').value, t = $('mb3Tutup').value;
   if (!b || !t || new Date(t) <= new Date(b)) return showToast('Jam tutup harus setelah jam buka', 'error');
-  const { error } = await db.from('mb3_qr').update({ buka: new Date(b).toISOString(), tutup: new Date(t).toISOString() }).eq('sesi_id', Number($('mb3Sesi').value));
+  const { error } = await db.from('mb3_qr').update({ buka: new Date(b).toISOString(), tutup: new Date(t).toISOString(), ditutup: false }).eq('sesi_id', Number($('mb3Sesi').value));
   if (error) return mb3Err(error);
   showToast('✅ Jam QR disimpan', 'success'); mb3QrMuat();
 }
@@ -33185,5 +33246,131 @@ async function mb3Pulihkan(id) {
   }
   muat();
 })();
+
+// ── LINK PENDAFTARAN (pengurus) ──
+let mb3Link = null;
+async function mb3LinkMuat() {
+  const { data, error } = await db.from('mb3_daftar_link').select('*').eq('id', 1).maybeSingle();
+  if (error) return mb3Err(error);
+  mb3Link = data;
+  if (!data) return mb3LinkSimpan({ kode: mb3Kode(), aktif: true });
+  const url = location.href.split('#')[0].split('?')[0] + '?daftarmb3=' + data.kode;
+  $('mb3LinkUrl').href = $('mb3LinkUrl').textContent = url;
+  $('mb3LinkStatus').textContent = data.aktif ? '🟢 Link aktif' : '🔒 Link dimatikan';
+  $('mb3LinkToggle').textContent = data.aktif ? 'Matikan Link' : 'Aktifkan Link';
+}
+async function mb3LinkSimpan(ubah) {
+  const { error } = await db.from('mb3_daftar_link').upsert({ id: 1, kode: mb3Link?.kode || mb3Kode(), aktif: mb3Link ? mb3Link.aktif : true, ...ubah });
+  if (error) return mb3Err(error);
+  mb3LinkMuat();
+}
+async function mb3LinkGanti() {
+  if (await askConfirm('Buat link baru? Link lama tidak bisa dipakai lagi.')) mb3LinkSimpan({ kode: mb3Kode() });
+}
+function mb3LinkSalin() {
+  const url = $('mb3LinkUrl').href;
+  navigator.clipboard.writeText(url).then(() => showToast('Link disalin', 'success'), () => prompt('Salin link ini:', url));
+}
+
+// ════════ HALAMAN PUBLIK PENDAFTARAN (?daftarmb3=KODE) ════════
+(function mb3DaftarPublik() {
+  const kode = new URLSearchParams(location.search).get('daftarmb3');
+  if (!kode) return;
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;overflow:auto;background:#14573a;padding:16px;';
+  ov.innerHTML = '<div style="max-width:440px;margin:0 auto;background:#fff;color:#1f2937;border-radius:16px;padding:18px;">Memuat...</div>';
+  document.body.appendChild(ov);
+  document.documentElement.style.overflow = 'hidden';
+  const box = ov.firstChild;
+  const gaya = 'width:100%;box-sizing:border-box;margin:4px 0 10px;padding:12px;border:1.5px solid #d1d5db;border-radius:10px;font-size:16px;background:#fff;color:#111;';
+  const isian = (id, label, attr = '') => `<label style="display:block;color:#1f2937;">${label}<input id="d_${id}" ${attr} style="${gaya}"></label>`;
+
+  function form() {
+    box.innerHTML = '<h2 style="color:#14573a;margin-top:0;">Pendaftaran Jamaah MB3</h2>' +
+      isian('nama', 'Nama lengkap *', 'maxlength="100" autocapitalize="characters" autocomplete="name"') +
+      isian('tanggal_lahir', 'Tanggal lahir *', 'type="date"') +
+      isian('nama_panggilan', 'Nama panggilan', 'maxlength="50"') +
+      isian('tempat_lahir', 'Tempat lahir', 'maxlength="80"') +
+      `<label style="display:block;color:#1f2937;">Jenis kelamin<select id="d_jenis_kelamin" style="${gaya}"><option value="">— Pilih —</option><option value="laki-laki">Laki-laki</option><option value="perempuan">Perempuan</option></select></label>` +
+      isian('kontak', 'Nomor WA (opsional)', 'inputmode="tel" maxlength="30"') +
+      isian('alamat', 'Alamat (opsional)', 'maxlength="200"') +
+      '<div id="d_err" style="color:#b91c1c;margin-bottom:8px;"></div>' +
+      '<button id="d_kirim" style="width:100%;padding:14px;border:0;border-radius:10px;background:#14573a;color:#fff;font-size:16px;font-weight:800;">Daftar</button>';
+    const nama = box.querySelector('#d_nama');
+    nama.style.textTransform = 'uppercase';
+    const kirim = box.querySelector('#d_kirim'), err = t => box.querySelector('#d_err').textContent = t;
+    kirim.onclick = async () => {
+      const p = {};
+      MB3_FIELDS.forEach(f => { const el = box.querySelector('#d_' + f); if (el) p[f] = el.value.trim(); });
+      p.nama = _caps(p.nama);
+      if (p.nama.length < 3) return err('Nama lengkap wajib diisi.');
+      if (!p.tanggal_lahir) return err('Tanggal lahir wajib diisi.');
+      kirim.disabled = true; err('');
+      const { data, error } = await db.rpc('mb3_daftar_kirim', { p_kode: kode, p_data: p });
+      if (error || !data.ok) { kirim.disabled = false; return err(error ? 'Gagal: ' + error.message : data.msg); }
+      box.innerHTML = `<h2 style="color:#14573a;">✅ Pendaftaran berhasil</h2><p>Terima kasih, <b>${escapeHtml(data.nama)}</b>. Data kamu sudah masuk.</p>`;
+    };
+  }
+  db.rpc('mb3_daftar_info', { p_kode: kode }).then(({ data, error }) => {
+    if (error) box.textContent = 'Gagal memuat: ' + error.message;
+    else if (!data) box.textContent = 'Link pendaftaran tidak aktif. Hubungi pengurus.';
+    else form();
+  });
+})();
+
+// ── REKAP: memakai mesin rekap Mumi, sumber datanya diganti data MB3 ──
+let mb3ModeRk = false, mb3PopLama = null;
+const rkNama = () => mb3ModeRk ? 'JAMAAH MB3' : 'MUMI MB3';
+
+// Pengganti db untuk rekap: saat mode MB3, data tabel mb3_* dibentuk seperti tabel Mumi
+function rkDb() {
+  if (!mb3ModeRk) return db;
+  return { from(tabel) {
+    const f = {};
+    const q = {
+      select: () => q, order: () => q, limit: () => q,
+      gte: (k, v) => (f.dari = v, q), lte: (k, v) => (f.sampai = v, q), neq: (k, v) => (f.bukan = v, q),
+      then: (ok, gagal) => mb3DataRekap(tabel, f).then(ok, gagal),
+    };
+    return q;
+  } };
+}
+async function mb3DataRekap(tabel, f) {
+  const rentang = (b, k) => f.dari ? b.gte(k, f.dari).lte(k, f.sampai) : b;
+  let d = [];
+  if (tabel === 'anggota') d = await mb3Semuanya(() => db.from('mb3_anggota').select('id, nama, tampil_absensi, status').order('id'));
+  if (tabel === 'sesi') d = await mb3Semuanya(() => db.from('mb3_sesi').select('id, nama, jam_mulai, jam_selesai').order('tanggal').order('id'));
+  if (tabel === 'catatan_sesi') d = await mb3Semuanya(() => rentang(db.from('mb3_sesi').select('sesi_id:id, tanggal, materi, pengajar'), 'tanggal').order('id'));
+  if (tabel === 'kehadiran') {
+    d = await mb3Semuanya(() => rentang(db.from('mb3_kehadiran').select('anggota_id, status, alasan, sesi_id, mb3_sesi!inner(tanggal), anggota:mb3_anggota(nama)'), 'mb3_sesi.tanggal').order('sesi_id').order('anggota_id'));
+    if (d) d = d.map(r => ({ ...r, tanggal: r.mb3_sesi.tanggal }));
+  }
+  if (d && f.bukan) d = d.filter(r => r.status !== f.bukan);
+  return d ? { data: d, error: null } : { data: null, error: { message: 'gagal mengambil data MB3' } };
+}
+
+function mb3ModeRekap(on) {
+  if (on === mb3ModeRk) return;
+  mb3ModeRk = on;
+  const pop = ['rekapPopMumi', 'rekapPopGpmt', 'rekapPopGpsd'].map($);
+  if (on) { mb3PopLama = pop.map(c => c.checked); pop.forEach((c, i) => c.checked = i === 0); }
+  else pop.forEach((c, i) => c.checked = mb3PopLama[i]);
+  $('rekapPopFilter').style.display = on ? 'none' : 'block';
+  document.querySelector('#sec-rekap h2').textContent = on ? '📈 Rekap Jamaah MB3' : '📈 Rekap Kehadiran';
+  Object.keys(_gfCharts).forEach(gfDestroy);
+  _gfCache = {}; _gfSesiCache = null;
+  rekapRows = []; rekapSesiStats = []; rekapSemuaAnggota = []; rekapIzinRows = []; rekapMeta = {};
+  $('rekapResult').innerHTML = '<p class="muted">Pilih periode lalu klik "Tampilkan Rekap".</p>';
+}
+function mb3BukaRekap() {
+  openSection('rekap');
+  mb3ModeRekap(true);
+  window._curSec = 'mb3rekap'; _applyRoUI();
+}
+// Setelah jam QR ditutup, yang tidak mengisi otomatis tercatat Tidak Hadir
+async function mb3TutupOtomatis() {
+  const { error } = await db.rpc('mb3_tutup_otomatis');
+  if (error) console.warn('[mb3 tutup otomatis]', error.message);
+}
 </script>
 </html>
