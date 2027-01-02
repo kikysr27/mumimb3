@@ -2029,9 +2029,9 @@
         </div>
         <div class="menu-card mb3-menu" style="display:none;" onclick="openSection('mb3absensi')"><div class="ic">📋</div><div class="lb">Absensi Jamaah MB3</div><div class="sub">Catat kehadiran</div></div>
         <div class="menu-card mb3-menu" style="display:none;" onclick="openSection('mb3anggota')"><div class="ic">👥</div><div class="lb">Anggota Jamaah MB3</div><div class="sub">Data jamaah</div></div>
-        <div class="menu-card mb3-menu" style="display:none;" onclick="location.search='?mb3=qurban'"><div class="ic">🐐</div><div class="lb">Qurban Jamaah MB3</div><div class="sub">Periode & detail dana</div></div>
-<div class="menu-card mb3-menu" style="display:none;" onclick="location.search='?mb3=laporan'"><div class="ic">📑</div><div class="lb">Laporan Jamaah MB3</div><div class="sub">Laporan qurban & PDF</div></div>
-<div class="menu-card mb3-menu" style="display:none;" onclick="location.search='?mb3=log'"><div class="ic">🕵️</div><div class="lb">Log Jamaah MB3</div><div class="sub">Aktivitas pengurus</div></div>
+        <div class="menu-card mb3-menu" style="display:none;" onclick="mb3Buka('qurban')"><div class="ic">🐐</div><div class="lb">Qurban Jamaah MB3</div><div class="sub">Periode & detail dana</div></div>
+<div class="menu-card mb3-menu" style="display:none;" onclick="mb3Buka('laporan')"><div class="ic">📑</div><div class="lb">Laporan Jamaah MB3</div><div class="sub">Laporan qurban & PDF</div></div>
+<div class="menu-card mb3-menu" style="display:none;" onclick="mb3Buka('log')"><div class="ic">🕵️</div><div class="lb">Log Jamaah MB3</div><div class="sub">Aktivitas pengurus</div></div>
 <div class="menu-card" id="mb3MenuAkses" style="display:none;" onclick="mb3BukaAkses()"><div class="ic">🔑</div><div class="lb">Kelola Akses Jamaah MB3</div><div class="sub">Atur akun MB3</div></div>
 <div class="menu-card mb3-menu" style="display:none;" onclick="mb3BukaRekap()"><div class="ic">📈</div><div class="lb">Rekap Jamaah MB3</div><div class="sub">Rekap kehadiran</div></div>
       </div>
@@ -33328,7 +33328,25 @@ async function mb3TutupOtomatis() {
 // ═══ QURBAN & LAPORAN JAMAAH MB3 — halaman ?mb3=..., data di tabel mb3_qurban_* ═══
 (() => {
 const mode = new URLSearchParams(location.search).get('mb3');
+// Halaman MB3 dibuka di bingkai di atas halaman utama: tidak ada muat ulang, data tetap terpisah
+let lapisan = null;
+const tutup = () => { lapisan?.remove(); lapisan = null; };
+window.mb3Tutup = () => history.state?.mb3 ? history.back() : tutup();
+window.mb3Buka = k => {
+  tutup();
+  lapisan = document.createElement('iframe');
+  lapisan.src = location.pathname + '?mb3=' + k;
+  lapisan.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#14573a;';
+  history.pushState({ mb3: k }, '');
+  document.body.appendChild(lapisan);
+};
+window.addEventListener('popstate', tutup);
 if (!['qurban', 'laporan', 'log'].includes(mode)) return;
+if (window === window.top) { history.replaceState(null, '', location.pathname); return; }
+history.pushState = () => {};
+goBack = () => parent.mb3Tutup();
+window._showLoginAlertGate = async () => {};
+document.head.insertAdjacentHTML('beforeend', '<style>#greetingPopup,#taskNotifModal,#tugasModal,.topbar{display:none!important}</style>');
 const from = db.from.bind(db);
 db.from = t => t === 'anggota' ? { select: () => from('mb3_anggota').select('*') }
   : from(/^qurban_/.test(t) ? 'mb3_' + t : t);
@@ -33337,7 +33355,10 @@ _auditLog = async () => {}; // aktivitas MB3 dicatat database ke mb3_log, tidak 
 let dibuka = false, rows = [];
 setInterval(() => {
   const menu = $('menuView');
-  if (dibuka) { if (menu.style.display !== 'none') location.href = location.pathname; return; }
+  if (dibuka) {
+    if (menu.style.display !== 'none') { menu.style.display = 'none'; const el = document.querySelector('#sec-mb3hal') || $('sec-qurban'); el.style.display = 'block'; }
+    return;
+  }
   const kartu = document.querySelector('.menu-card.mb3-menu');
   if (!kartu || kartu.style.display === 'none' || !menu.offsetParent) return;
   dibuka = true;
@@ -33357,8 +33378,8 @@ async function semua(t) {
 }
 function laporan() {
   const el = document.createElement('div');
-  el.id = 'sec-mb3lap'; el.className = 'section';
-  el.innerHTML = `<button class="back" onclick="location.href=location.pathname">← Menu</button>
+  el.id = 'sec-mb3hal'; el.className = 'section';
+  el.innerHTML = `<button class="back" onclick="goBack()">← Menu</button>
   <div class="card"><h2>📑 Laporan Qurban Jamaah MB3</h2>
   <label>Bulan (kosongkan untuk tahunan / semua)</label><input type="month" id="mlBln">
   <label>Tahun (dipakai jika bulan kosong)</label><input type="number" id="mlThn" placeholder="Semua tahun">
@@ -33372,8 +33393,8 @@ function laporan() {
 }
 async function halamanLog() {
   const el = document.createElement('div');
-  el.className = 'section';
-  el.innerHTML = `<button class="back" onclick="location.href=location.pathname">← Menu</button>
+  el.id = 'sec-mb3hal'; el.className = 'section';
+  el.innerHTML = `<button class="back" onclick="goBack()">← Menu</button>
   <div class="card"><h2>🕵️ Riwayat Aktivitas Jamaah MB3</h2>
   <select id="lgHari"><option value="7">1 Minggu</option><option value="31">1 Bulan</option><option value="366">1 Tahun</option><option value="0">Semua</option></select>
   <select id="lgAksi"><option value="">Semua aksi</option><option value="INSERT">Tambah</option><option value="UPDATE">Ubah</option><option value="DELETE">Hapus</option></select>
@@ -33512,6 +33533,27 @@ window.mb3SetEdit = async (id, k, on) => {
   const { data, error } = await db.from('mb3_akses').update({ edit }).eq('user_id', id).select();
   if (error || !data.length) mb3Err(error || { message: 'Perubahan ditolak database' });
   else showToast('✅ Hak edit disimpan', 'success');
+  mb3LoadAkses();
+};
+const setujui = approveUser;
+const pilihSistem = () => new Promise(res => {
+  const o = document.createElement('div');
+  o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;';
+  o.innerHTML = '<div class="card" style="max-width:340px;width:100%;"><h2>Setujui sebagai pengurus apa?</h2>' +
+    [['mumi', 'Mumi MB3 saja'], ['mb3', 'Jamaah MB3 saja'], ['dua', 'Mumi MB3 + Jamaah MB3'], ['', 'Batal']].map(([v, t]) => `<button data-v="${v}" style="width:100%;margin-top:8px;" class="${v ? '' : 'secondary'}">${t}</button>`).join('') + '</div>';
+  o.onclick = e => { const v = e.target.dataset.v; if (v !== undefined) { o.remove(); res(v); } };
+  document.body.appendChild(o);
+});
+approveUser = async (userId, idx) => {
+  const v = await pilihSistem();
+  if (!v) return;
+  await setujui(userId, idx);
+  const p = await db.from('profiles').select('status').eq('id', userId).maybeSingle();
+  if (p.data?.status !== 'approved') return;
+  const { error } = v === 'mumi'
+    ? await db.from('mb3_akses').delete().eq('user_id', userId)
+    : await db.from('mb3_akses').upsert({ user_id: userId, khusus: v === 'mb3' });
+  if (error) mb3Err(error); else showToast('✅ Jenis pengurus disimpan', 'success');
   mb3LoadAkses();
 };
 window.mb3BukaAkses = () => { openSection('mb3akses'); mb3LoadAkses(); };
