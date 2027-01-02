@@ -25931,84 +25931,6 @@ function _bukaWysiwygTabBaru(opts) {
   editor.focus();
 })();
 <\/script>
-<script>
-// ═══ QURBAN & LAPORAN JAMAAH MB3 — halaman ?mb3=..., data di tabel mb3_qurban_* ═══
-(() => {
-const mode = new URLSearchParams(location.search).get('mb3');
-if (mode !== 'qurban' && mode !== 'laporan') return;
-const from = db.from.bind(db);
-db.from = t => t === 'anggota' ? { select: () => from('mb3_anggota').select('*') }
-  : from(/^qurban_/.test(t) ? 'mb3_' + t : t);
-_gpRosterFor = async () => [];
-const log = _auditLog;
-_auditLog = (t, a, d, e, k) => log('mb3_' + t, a, d, e, '[Jamaah MB3] ' + (k || ''));
-let dibuka = false, rows = [];
-setInterval(() => {
-  const menu = $('menuView');
-  if (dibuka) { if (menu.style.display !== 'none') location.href = location.pathname; return; }
-  const kartu = document.querySelector('.menu-card.mb3-menu');
-  if (!kartu || kartu.style.display === 'none' || !menu.offsetParent) return;
-  dibuka = true;
-  if (mode === 'qurban') { openSection('qurban'); document.querySelector('#qurbanListView h2').textContent = '🐐 Tambah Periode Qurban Jamaah MB3'; }
-  else laporan();
-}, 300);
-
-const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-async function semua(t) {
-  let all = [];
-  for (let i = 0; ; i += 1000) {
-    const { data, error } = await from(t).select('*').order('id').range(i, i + 999);
-    if (error) { showToast('Gagal memuat laporan: ' + error.message, 'error'); throw error; }
-    all = all.concat(data); if (data.length < 1000) return all;
-  }
-}
-function laporan() {
-  const el = document.createElement('div');
-  el.id = 'sec-mb3lap'; el.className = 'section';
-  el.innerHTML = `<button class="back" onclick="location.href=location.pathname">← Menu</button>
-  <div class="card"><h2>📑 Laporan Qurban Jamaah MB3</h2>
-  <label>Bulan (kosongkan untuk tahunan / semua)</label><input type="month" id="mlBln">
-  <label>Tahun (dipakai jika bulan kosong)</label><input type="number" id="mlThn" placeholder="Semua tahun">
-  <button id="mlBuat">Buat Laporan</button></div>
-  <div class="card"><div id="mlHasil" style="overflow-x:auto"></div></div>
-  <button class="secondary" id="mlPdf">🖨️ Cetak / PDF</button> <button class="secondary" id="mlCsv">⬇️ Export CSV</button>`;
-  $('menuView').parentNode.appendChild(el);
-  openSectionLap(el);
-  $('mlBuat').onclick = buat; $('mlPdf').onclick = cetak; $('mlCsv').onclick = csv;
-  buat();
-}
-function openSectionLap(el) { $('menuView').style.display = 'none'; el.style.display = 'block'; }
-async function buat() {
-  const [per, masuk, keluar] = await Promise.all(['mb3_qurban_periode','mb3_qurban_bayar','mb3_qurban_keluar'].map(semua));
-  const nama = Object.fromEntries(per.map(p => [p.id, p.nama]));
-  const awalan = $('mlBln').value || $('mlThn').value;
-  const semuaRows = [
-    ...masuk.map(r => ({ tgl: r.tanggal || '', periode: nama[r.periode_id], ket: r.nama || '', masuk: +r.jumlah || 0, keluar: 0 })),
-    ...keluar.map(r => ({ tgl: r.tanggal || '', periode: nama[r.periode_id], ket: r.keterangan || r.nama || '', masuk: 0, keluar: +r.jumlah || 0 }))
-  ].sort((a, b) => a.tgl.localeCompare(b.tgl));
-  const sum = (a, k) => a.reduce((n, r) => n + r[k], 0);
-  const lalu = awalan ? semuaRows.filter(r => r.tgl.slice(0, awalan.length) < awalan) : [];
-  rows = semuaRows.filter(r => r.tgl.startsWith(awalan));
-  const awal = sum(lalu, 'masuk') - sum(lalu, 'keluar'), m = sum(rows, 'masuk'), k = sum(rows, 'keluar');
-  $('mlHasil').innerHTML = `<h3>Periode laporan: ${esc(awalan || 'Semua')}</h3>
-  <p>Saldo awal: <b>${IDR(awal)}</b><br>Pemasukan: <b>${IDR(m)}</b><br>Pengeluaran: <b>${IDR(k)}</b><br>Saldo akhir: <b>${IDR(awal + m - k)}</b></p>
-  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="5"><tr><th>Tanggal</th><th>Periode</th><th>Keterangan</th><th>Masuk</th><th>Keluar</th></tr>
-  ${rows.map(r => `<tr><td>${esc(r.tgl)}</td><td>${esc(r.periode)}</td><td>${esc(r.ket)}</td><td>${r.masuk ? IDR(r.masuk) : ''}</td><td>${r.keluar ? IDR(r.keluar) : ''}</td></tr>`).join('') || '<tr><td colspan="5">Belum ada transaksi.</td></tr>'}</table>`;
-}
-function cetak() {
-  const w = window.open('', '_blank');
-  if (!w) return showToast('Izinkan pop-up untuk mencetak', 'error');
-  w.document.write('<meta charset="utf-8"><title>Laporan Qurban Jamaah MB3</title><body style="font-family:sans-serif"><h2>Laporan Qurban Jamaah MB3</h2>' + $('mlHasil').innerHTML);
-  w.document.close(); w.print();
-}
-function csv() {
-  const q = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + [['Tanggal','Periode','Keterangan','Masuk','Keluar'], ...rows.map(r => Object.values(r))].map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' }));
-  a.download = 'laporan-qurban-mb3.csv'; a.click();
-}
-})();
-</script>
 </body>
 </html>`;
 
@@ -33373,4 +33295,83 @@ async function mb3TutupOtomatis() {
   if (error) console.warn('[mb3 tutup otomatis]', error.message);
 }
 </script>
+<script>
+// ═══ QURBAN & LAPORAN JAMAAH MB3 — halaman ?mb3=..., data di tabel mb3_qurban_* ═══
+(() => {
+const mode = new URLSearchParams(location.search).get('mb3');
+if (mode !== 'qurban' && mode !== 'laporan') return;
+const from = db.from.bind(db);
+db.from = t => t === 'anggota' ? { select: () => from('mb3_anggota').select('*') }
+  : from(/^qurban_/.test(t) ? 'mb3_' + t : t);
+_gpRosterFor = async () => [];
+const log = _auditLog;
+_auditLog = (t, a, d, e, k) => log('mb3_' + t, a, d, e, '[Jamaah MB3] ' + (k || ''));
+let dibuka = false, rows = [];
+setInterval(() => {
+  const menu = $('menuView');
+  if (dibuka) { if (menu.style.display !== 'none') location.href = location.pathname; return; }
+  const kartu = document.querySelector('.menu-card.mb3-menu');
+  if (!kartu || kartu.style.display === 'none' || !menu.offsetParent) return;
+  dibuka = true;
+  if (mode === 'qurban') { openSection('qurban'); document.querySelector('#qurbanListView h2').textContent = '🐐 Tambah Periode Qurban Jamaah MB3'; }
+  else laporan();
+}, 300);
+
+const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function semua(t) {
+  let all = [];
+  for (let i = 0; ; i += 1000) {
+    const { data, error } = await from(t).select('*').order('id').range(i, i + 999);
+    if (error) { showToast('Gagal memuat laporan: ' + error.message, 'error'); throw error; }
+    all = all.concat(data); if (data.length < 1000) return all;
+  }
+}
+function laporan() {
+  const el = document.createElement('div');
+  el.id = 'sec-mb3lap'; el.className = 'section';
+  el.innerHTML = `<button class="back" onclick="location.href=location.pathname">← Menu</button>
+  <div class="card"><h2>📑 Laporan Qurban Jamaah MB3</h2>
+  <label>Bulan (kosongkan untuk tahunan / semua)</label><input type="month" id="mlBln">
+  <label>Tahun (dipakai jika bulan kosong)</label><input type="number" id="mlThn" placeholder="Semua tahun">
+  <button id="mlBuat">Buat Laporan</button></div>
+  <div class="card"><div id="mlHasil" style="overflow-x:auto"></div></div>
+  <button class="secondary" id="mlPdf">🖨️ Cetak / PDF</button> <button class="secondary" id="mlCsv">⬇️ Export CSV</button>`;
+  $('menuView').parentNode.appendChild(el);
+  openSectionLap(el);
+  $('mlBuat').onclick = buat; $('mlPdf').onclick = cetak; $('mlCsv').onclick = csv;
+  buat();
+}
+function openSectionLap(el) { $('menuView').style.display = 'none'; el.style.display = 'block'; }
+async function buat() {
+  const [per, masuk, keluar] = await Promise.all(['mb3_qurban_periode','mb3_qurban_bayar','mb3_qurban_keluar'].map(semua));
+  const nama = Object.fromEntries(per.map(p => [p.id, p.nama]));
+  const awalan = $('mlBln').value || $('mlThn').value;
+  const semuaRows = [
+    ...masuk.map(r => ({ tgl: r.tanggal || '', periode: nama[r.periode_id], ket: r.nama || '', masuk: +r.jumlah || 0, keluar: 0 })),
+    ...keluar.map(r => ({ tgl: r.tanggal || '', periode: nama[r.periode_id], ket: r.keterangan || r.nama || '', masuk: 0, keluar: +r.jumlah || 0 }))
+  ].sort((a, b) => a.tgl.localeCompare(b.tgl));
+  const sum = (a, k) => a.reduce((n, r) => n + r[k], 0);
+  const lalu = awalan ? semuaRows.filter(r => r.tgl.slice(0, awalan.length) < awalan) : [];
+  rows = semuaRows.filter(r => r.tgl.startsWith(awalan));
+  const awal = sum(lalu, 'masuk') - sum(lalu, 'keluar'), m = sum(rows, 'masuk'), k = sum(rows, 'keluar');
+  $('mlHasil').innerHTML = `<h3>Periode laporan: ${esc(awalan || 'Semua')}</h3>
+  <p>Saldo awal: <b>${IDR(awal)}</b><br>Pemasukan: <b>${IDR(m)}</b><br>Pengeluaran: <b>${IDR(k)}</b><br>Saldo akhir: <b>${IDR(awal + m - k)}</b></p>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="5"><tr><th>Tanggal</th><th>Periode</th><th>Keterangan</th><th>Masuk</th><th>Keluar</th></tr>
+  ${rows.map(r => `<tr><td>${esc(r.tgl)}</td><td>${esc(r.periode)}</td><td>${esc(r.ket)}</td><td>${r.masuk ? IDR(r.masuk) : ''}</td><td>${r.keluar ? IDR(r.keluar) : ''}</td></tr>`).join('') || '<tr><td colspan="5">Belum ada transaksi.</td></tr>'}</table>`;
+}
+function cetak() {
+  const w = window.open('', '_blank');
+  if (!w) return showToast('Izinkan pop-up untuk mencetak', 'error');
+  w.document.write('<meta charset="utf-8"><title>Laporan Qurban Jamaah MB3</title><body style="font-family:sans-serif"><h2>Laporan Qurban Jamaah MB3</h2>' + $('mlHasil').innerHTML);
+  w.document.close(); w.print();
+}
+function csv() {
+  const q = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + [['Tanggal','Periode','Keterangan','Masuk','Keluar'], ...rows.map(r => Object.values(r))].map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' }));
+  a.download = 'laporan-qurban-mb3.csv'; a.click();
+}
+})();
+</script>
+
 </html>
