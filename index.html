@@ -33153,7 +33153,8 @@ if (!edit && infos.some((i, n) => terisi(n)) && infos.every((i, n) => terisi(n) 
 const bisa = infos.some((i, n) => i.keadaan === 'buka' && sisa[n] !== 0);
 box.innerHTML = '<div style="text-align:center;"><div style="font-size:48px;">🤲</div><h2 style="color:#14573a;margin:8px 0;">Alhamdulillah,<br>Jazakumullahu Khoiro</h2><p>Sudah mengisi kehadiran Pengajian.<br>Semoga Allah paring aman, lancar, barokah.</p></div>' +
 `<div style="font-weight:800;">${escapeHtml(saya[0].nama)}</div>` + infos.map((i, n) => `<div style="border-top:1px solid #e5e7eb;margin-top:10px;padding-top:8px;"><b>${escapeHtml(i.sesi)}</b> · ${i.tanggal}<div>Status: ${LBL[saya[n].status] || 'Belum absen'}${saya[n].alasan ? ' (' + escapeHtml(saya[n].alasan) + ')' : ''}</div><div style="color:#6b7280;">${i.keadaan !== 'buka' ? 'Absensi tidak sedang dibuka.' : sisa[n] === 0 ? 'Kesempatan edit sudah habis.' : sisa[n] === null ? '' : 'Sisa edit: ' + sisa[n] + ' kali'}</div></div>`).join('') +
-(bisa ? btn('id="pEdit"', '#d97706', 'Edit Kehadiran') : '');
+(bisa ? btn('id="pEdit"', '#d97706', 'Edit Kehadiran') : '') + btn('id="pKeluar"', '#6b7280', 'Bukan saya');
+box.querySelector('#pKeluar').onclick = () => { if (confirm('Apakah anda yakin bukan ' + saya[0].nama + '?\nData nama ini akan dihapus dari HP ini.')) { simpan(null); muat(); } };
 if (bisa) box.querySelector('#pEdit').onclick = () => muat('', true);
 
 return;
@@ -33162,21 +33163,24 @@ box.innerHTML = judul + `<div style="font-weight:800;">${escapeHtml(saya[0].nama
       `<div style="border-top:1px solid #e5e7eb;margin-top:12px;padding-top:10px;"><b>${escapeHtml(i.sesi)}</b> · ${i.tanggal}
        <div>Status: ${LBL[saya[n].status] || 'Belum absen'}${saya[n].alasan ? ' (' + escapeHtml(saya[n].alasan) + ')' : ''}</div>` +
       (i.keadaan === 'buka' && sisa[n] !== 0
-        ? btn(`data-hadir="${n}"`, '#16a34a', 'Hadir') +
-          btn(`data-buka="${n}"`, '#d97706', 'Izin') +
-`<div id="form${n}" style="display:none;"><select id="kat${n}" ${isi}><option value="">Pilih alasan izin</option><option>KERJA</option><option>SAKIT</option><option>LEMBUR</option><option>LAINNYA</option></select><input id="ket${n}" placeholder="TULIS ALASAN (WAJIB)" autocapitalize="characters" ${isi.replace('style="', 'style="display:none;text-transform:uppercase;')}>` + btn(`data-izin="${n}"`, '#d97706', 'Kirim Izin') + '</div>'
+        ? btn(`data-pilih="hadir" data-n="${n}"`, '#16a34a', 'Hadir') +
+btn(`data-pilih="izin" data-n="${n}"`, '#d97706', 'Izin') +
+`<div id="form${n}" style="display:none;"><select id="kat${n}" ${isi}><option value="">Pilih alasan izin</option><option>KERJA</option><option>SAKIT</option><option>LEMBUR</option><option>LAINNYA</option></select><input id="ket${n}" placeholder="TULIS ALASAN (WAJIB)" autocapitalize="characters" ${isi.replace('style="', 'style="display:none;text-transform:uppercase;')}>` + '</div>' + btn(`data-kirim="${n}"`, '#14573a', 'Kirim').replace('style="', 'style="display:none;')
         : `<div style="color:#6b7280;">${i.keadaan === 'buka' ? 'Kesempatan edit sudah habis.' : i.keadaan === 'belum' ? 'Belum dibuka, mulai ' + new Date(i.buka).toLocaleString('id-ID') : 'Absensi sudah ditutup.'}</div>`) + '</div>').join('') +
-      '';
+      btn('id="pKeluar"', '#6b7280', 'Bukan saya');
     
-box.querySelectorAll('[data-buka]').forEach(b => b.onclick = () => {
-const n = b.dataset.buka;
-box.querySelector('#form' + n).style.display = 'block';
-b.style.display = 'none';
+box.querySelector('#pKeluar').onclick = () => { if (confirm('Apakah anda yakin bukan ' + saya[0].nama + '?\nData nama ini akan dihapus dari HP ini.')) { simpan(null); muat(); } };
+box.querySelectorAll('[data-pilih]').forEach(b => b.onclick = () => {
+const n = b.dataset.n, st = b.dataset.pilih;
+box.querySelectorAll(`[data-pilih][data-n="${n}"]`).forEach(x => { x.style.opacity = x === b ? '1' : '.4'; x.textContent = (x === b ? '✓ ' : '') + (x.dataset.pilih === 'izin' ? 'Izin' : 'Hadir'); });
+box.querySelector('#form' + n).style.display = st === 'izin' ? 'block' : 'none';
 box.querySelector('#kat' + n).onchange = e => box.querySelector('#ket' + n).style.display = e.target.value === 'LAINNYA' ? 'block' : 'none';
+const k = box.querySelector(`[data-kirim="${n}"]`);
+k.dataset.st = st; k.style.display = 'block';
 });
-    box.querySelectorAll('[data-hadir],[data-izin]').forEach(b => b.onclick = async () => {
-      const izin = b.dataset.izin !== undefined, n = izin ? b.dataset.izin : b.dataset.hadir;
-      let alasan = null;
+box.querySelectorAll('[data-kirim]').forEach(b => b.onclick = async () => {
+const n = b.dataset.kirim, izin = b.dataset.st === 'izin';
+let alasan = null;
       if (izin) {
         const kat = box.querySelector('#kat' + n).value;
 const ket = box.querySelector('#ket' + n).value.trim().toUpperCase();
