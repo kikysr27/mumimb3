@@ -33153,9 +33153,9 @@ if (!edit && infos.some((i, n) => terisi(n)) && infos.every((i, n) => terisi(n) 
 const bisa = infos.some((i, n) => i.keadaan === 'buka' && sisa[n] !== 0);
 box.innerHTML = '<div style="text-align:center;"><div style="font-size:48px;">🤲</div><h2 style="color:#14573a;margin:8px 0;">Alhamdulillah,<br>Jazakumullahu Khoiro</h2><p>Sudah mengisi kehadiran Pengajian.<br>Semoga Allah paring aman, lancar, barokah.</p></div>' +
 `<div style="font-weight:800;">${escapeHtml(saya[0].nama)}</div>` + infos.map((i, n) => `<div style="border-top:1px solid #e5e7eb;margin-top:10px;padding-top:8px;"><b>${escapeHtml(i.sesi)}</b> · ${i.tanggal}<div>Status: ${LBL[saya[n].status] || 'Belum absen'}${saya[n].alasan ? ' (' + escapeHtml(saya[n].alasan) + ')' : ''}</div><div style="color:#6b7280;">${i.keadaan !== 'buka' ? 'Absensi tidak sedang dibuka.' : sisa[n] === 0 ? 'Kesempatan edit sudah habis.' : sisa[n] === null ? '' : 'Sisa edit: ' + sisa[n] + ' kali'}</div></div>`).join('') +
-(bisa ? btn('id="pEdit"', '#d97706', 'Edit Kehadiran') : '') + btn('id="pKeluar"', '#6b7280', 'Bukan saya');
+(bisa ? btn('id="pEdit"', '#d97706', 'Edit Kehadiran') : '');
 if (bisa) box.querySelector('#pEdit').onclick = () => muat('', true);
-box.querySelector('#pKeluar').onclick = () => { simpan(null); muat(); };
+
 return;
 }
 box.innerHTML = judul + `<div style="font-weight:800;">${escapeHtml(saya[0].nama)}</div>` + infos.map((i, n) =>
@@ -33166,8 +33166,8 @@ box.innerHTML = judul + `<div style="font-weight:800;">${escapeHtml(saya[0].nama
           btn(`data-buka="${n}"`, '#d97706', 'Izin') +
 `<div id="form${n}" style="display:none;"><select id="kat${n}" ${isi}><option value="">Pilih alasan izin</option><option>KERJA</option><option>SAKIT</option><option>LEMBUR</option><option>LAINNYA</option></select><input id="ket${n}" placeholder="TULIS ALASAN (WAJIB)" autocapitalize="characters" ${isi.replace('style="', 'style="display:none;text-transform:uppercase;')}>` + btn(`data-izin="${n}"`, '#d97706', 'Kirim Izin') + '</div>'
         : `<div style="color:#6b7280;">${i.keadaan === 'buka' ? 'Kesempatan edit sudah habis.' : i.keadaan === 'belum' ? 'Belum dibuka, mulai ' + new Date(i.buka).toLocaleString('id-ID') : 'Absensi sudah ditutup.'}</div>`) + '</div>').join('') +
-      btn('id="pKeluar"', '#6b7280', 'Bukan saya');
-    box.querySelector('#pKeluar').onclick = () => { simpan(null); muat(); };
+      '';
+    
 box.querySelectorAll('[data-buka]').forEach(b => b.onclick = () => {
 const n = b.dataset.buka;
 box.querySelector('#form' + n).style.display = 'block';
