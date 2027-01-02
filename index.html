@@ -2031,6 +2031,7 @@
         <div class="menu-card mb3-menu" style="display:none;" onclick="openSection('mb3anggota')"><div class="ic">👥</div><div class="lb">Anggota Jamaah MB3</div><div class="sub">Data jamaah</div></div>
         <div class="menu-card mb3-menu" style="display:none;" onclick="location.search='?mb3=qurban'"><div class="ic">🐐</div><div class="lb">Qurban Jamaah MB3</div><div class="sub">Periode & detail dana</div></div>
 <div class="menu-card mb3-menu" style="display:none;" onclick="location.search='?mb3=laporan'"><div class="ic">📑</div><div class="lb">Laporan Jamaah MB3</div><div class="sub">Laporan qurban & PDF</div></div>
+<div class="menu-card mb3-menu" style="display:none;" onclick="location.search='?mb3=log'"><div class="ic">🕵️</div><div class="lb">Log Jamaah MB3</div><div class="sub">Aktivitas pengurus</div></div>
 <div class="menu-card mb3-menu" style="display:none;" onclick="mb3BukaRekap()"><div class="ic">📈</div><div class="lb">Rekap Jamaah MB3</div><div class="sub">Rekap kehadiran</div></div>
       </div>
     </div>
@@ -33326,13 +33327,12 @@ async function mb3TutupOtomatis() {
 // ═══ QURBAN & LAPORAN JAMAAH MB3 — halaman ?mb3=..., data di tabel mb3_qurban_* ═══
 (() => {
 const mode = new URLSearchParams(location.search).get('mb3');
-if (mode !== 'qurban' && mode !== 'laporan') return;
+if (!['qurban', 'laporan', 'log'].includes(mode)) return;
 const from = db.from.bind(db);
 db.from = t => t === 'anggota' ? { select: () => from('mb3_anggota').select('*') }
   : from(/^qurban_/.test(t) ? 'mb3_' + t : t);
 _gpRosterFor = async () => [];
-const log = _auditLog;
-_auditLog = (t, a, d, e, k) => log('mb3_' + t, a, d, e, '[Jamaah MB3] ' + (k || ''));
+_auditLog = async () => {}; // aktivitas MB3 dicatat database ke mb3_log, tidak masuk Riwayat Mumi
 let dibuka = false, rows = [];
 setInterval(() => {
   const menu = $('menuView');
@@ -33341,7 +33341,8 @@ setInterval(() => {
   if (!kartu || kartu.style.display === 'none' || !menu.offsetParent) return;
   dibuka = true;
   if (mode === 'qurban') { openSection('qurban'); document.querySelector('#qurbanListView h2').textContent = '🐐 Tambah Periode Qurban Jamaah MB3'; }
-  else laporan();
+  else if (mode === 'laporan') laporan();
+  else halamanLog();
 }, 300);
 
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -33367,6 +33368,39 @@ function laporan() {
   openSectionLap(el);
   $('mlBuat').onclick = buat; $('mlPdf').onclick = cetak; $('mlCsv').onclick = csv;
   buat();
+}
+async function halamanLog() {
+  const el = document.createElement('div');
+  el.className = 'section';
+  el.innerHTML = `<button class="back" onclick="location.href=location.pathname">← Menu</button>
+  <div class="card"><h2>🕵️ Riwayat Aktivitas Jamaah MB3</h2>
+  <select id="lgHari"><option value="7">1 Minggu</option><option value="31">1 Bulan</option><option value="366">1 Tahun</option><option value="0">Semua</option></select>
+  <select id="lgAksi"><option value="">Semua aksi</option><option value="INSERT">Tambah</option><option value="UPDATE">Ubah</option><option value="DELETE">Hapus</option></select>
+  <input id="lgCari" placeholder="🔍 Cari nama / pengurus"><div id="lgHasil">Memuat...</div></div>`;
+  $('menuView').parentNode.appendChild(el);
+  openSectionLap(el);
+  const AKSI = { INSERT: '➕ Tambah', UPDATE: '✏️ Ubah', DELETE: '🗑️ Hapus' };
+  let data = [];
+  const isi = (o, k) => (k || Object.keys(o)).filter(x => !/(^id$|_id$|_at$)/.test(x) && o[x] !== null).map(x => esc(x) + ': ' + esc(typeof o[x] === 'object' ? JSON.stringify(o[x]) : o[x])).join(', ');
+  const tampil = () => {
+    const a = $('lgAksi').value, c = $('lgCari').value.toLowerCase();
+    $('lgHasil').innerHTML = data.filter(r => (!a || r.aksi === a) && JSON.stringify(r).toLowerCase().includes(c)).map(r => {
+      const lama = r.data_lama, baru = r.data_baru;
+      const ubah = lama && baru ? Object.keys(baru).filter(x => JSON.stringify(lama[x]) !== JSON.stringify(baru[x])) : null;
+      const nama = (baru || lama).nama;
+      return `<div style="border-top:1px solid #e5e7eb;padding:8px 0;word-break:break-word"><b>${AKSI[r.aksi]}</b> · ${esc(r.tabel.replace('mb3_', '').replace(/_/g, ' '))}${nama ? ' · <b>' + esc(nama) + '</b>' : ''}<div class="muted" style="font-size:12px">${esc(r.oleh)} · ${new Date(r.waktu).toLocaleString('id-ID')}</div><div style="font-size:12px">${ubah ? 'Sebelum: ' + isi(lama, ubah) + '<br>Sesudah: ' + isi(baru, ubah) : isi(baru || lama)}</div></div>`;
+    }).join('') || '<p class="muted">Belum ada aktivitas.</p>';
+  };
+  const muatLog = async () => {
+    const hari = +$('lgHari').value;
+    let q = from('mb3_log').select('*').order('waktu', { ascending: false }).limit(1000);
+    if (hari) q = q.gte('waktu', new Date(Date.now() - hari * 864e5).toISOString());
+    const r = await q;
+    if (r.error) { $('lgHasil').textContent = 'Gagal memuat: ' + r.error.message; return; }
+    data = r.data; tampil();
+  };
+  $('lgHari').onchange = muatLog; $('lgAksi').onchange = tampil; $('lgCari').oninput = tampil;
+  muatLog();
 }
 function openSectionLap(el) { $('menuView').style.display = 'none'; el.style.display = 'block'; }
 async function buat() {
