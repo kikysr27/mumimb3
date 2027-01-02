@@ -2032,6 +2032,7 @@
         <div class="menu-card mb3-menu" style="display:none;" onclick="location.search='?mb3=qurban'"><div class="ic">🐐</div><div class="lb">Qurban Jamaah MB3</div><div class="sub">Periode & detail dana</div></div>
 <div class="menu-card mb3-menu" style="display:none;" onclick="location.search='?mb3=laporan'"><div class="ic">📑</div><div class="lb">Laporan Jamaah MB3</div><div class="sub">Laporan qurban & PDF</div></div>
 <div class="menu-card mb3-menu" style="display:none;" onclick="location.search='?mb3=log'"><div class="ic">🕵️</div><div class="lb">Log Jamaah MB3</div><div class="sub">Aktivitas pengurus</div></div>
+<div class="menu-card" id="mb3MenuAkses" style="display:none;" onclick="mb3BukaAkses()"><div class="ic">🔑</div><div class="lb">Kelola Akses Jamaah MB3</div><div class="sub">Atur akun MB3</div></div>
 <div class="menu-card mb3-menu" style="display:none;" onclick="mb3BukaRekap()"><div class="ic">📈</div><div class="lb">Rekap Jamaah MB3</div><div class="sub">Rekap kehadiran</div></div>
       </div>
     </div>
@@ -33434,5 +33435,59 @@ function csv() {
 }
 })();
 </script>
+<script>
+// ═══ KELOLA AKSES JAMAAH MB3 (terpisah dari Kelola Akses Mumi) ═══
+(() => {
+const MENU = { absensi: '📋 Absensi', anggota: '👥 Anggota', qurban: '🐐 Qurban' };
+const mode = new URLSearchParams(location.search).get('mb3');
+let hak = null; // null = boleh edit semua
+const asli = canEditMenu;
+canEditMenu = sec => {
+  const k = sec === 'mb3absensi' ? 'absensi' : sec === 'mb3anggota' ? 'anggota' : (sec === 'qurban' && mode === 'qurban') ? 'qurban' : null;
+  return k ? isMasterAdmin || !hak || hak[k] !== false : asli(sec);
+};
+setInterval(async () => {
+  const menu = document.querySelector('#mb3MenuAkses');
+  menu.style.display = isMasterAdmin && currentProf?.id ? 'block' : 'none';
+  if (document.hidden || !currentProf?.id || isMasterAdmin) return;
+  const { data, error } = await db.from('mb3_akses').select('*').eq('user_id', currentProf.id).maybeSingle();
+  const baru = error || !data ? null : data.edit || null;
+  if (!error && JSON.stringify(baru) !== JSON.stringify(hak)) { hak = baru; _applyRoUI(); }
+}, 3000);
+
+const el = document.createElement('div');
+el.id = 'sec-mb3akses'; el.className = 'section'; el.style.display = 'none';
+el.innerHTML = '<button class="back" onclick="goBack()">← Menu</button>';
+el.appendChild($('mb3AksesCard'));
+$('menuView').parentNode.appendChild(el);
+el.querySelector('h2').textContent = '🔑 Kelola Akses Jamaah MB3';
+el.querySelector('p').textContent = 'Centang "Boleh masuk" untuk memberi akses Jamaah MB3, lalu atur menu mana yang boleh diedit. Tanpa centang edit = hanya bisa melihat.';
+
+let daftar = {};
+mb3LoadAkses = async () => {
+  $('mb3AksesCard').style.display = isMasterAdmin ? 'block' : 'none';
+  if (!isMasterAdmin) return;
+  const [u, a] = await Promise.all([db.from('profiles').select('*').order('nama_lengkap'), db.from('mb3_akses').select('*')]);
+  if (u.error || a.error) return mb3Err(u.error || a.error);
+  daftar = Object.fromEntries(a.data.map(x => [x.user_id, x]));
+  const cek = (on, mati, teks, aksi) => `<label style="display:inline-flex;gap:6px;align-items:center;margin:4px 12px 4px 0;text-transform:none;"><input type="checkbox" style="width:18px;height:18px;margin:0;" ${on ? 'checked' : ''} ${mati ? 'disabled' : ''} onchange="${aksi}"> ${teks}</label>`;
+  $('mb3AksesList').innerHTML = u.data.filter(p => p.status !== 'pending' && p.status !== 'rejected').map(p => {
+    const master = p.is_master === true || p.email === 'admin@mumi.local', x = daftar[p.id];
+    return `<div style="border-top:1px solid #e5e7eb;padding:8px 0;"><b>${escapeHtml(p.nama_lengkap || p.email || p.id)}${master ? ' 👑' : ''}</b><br>` +
+      cek(master || x, master, 'Boleh masuk', `mb3SetAkses('${p.id}', this.checked)`) +
+      (x && !master ? '<div class="muted" style="font-size:12px;">Boleh edit:</div>' + Object.entries(MENU).map(([k, l]) => cek(x.edit?.[k] !== false, false, l, `mb3SetEdit('${p.id}','${k}',this.checked)`)).join('') : '') + '</div>';
+  }).join('');
+};
+window.mb3SetEdit = async (id, k, on) => {
+  const edit = { ...(daftar[id]?.edit || {}), [k]: on };
+  const { data, error } = await db.from('mb3_akses').update({ edit }).eq('user_id', id).select();
+  if (error || !data.length) mb3Err(error || { message: 'Perubahan ditolak database' });
+  else showToast('✅ Hak edit disimpan', 'success');
+  mb3LoadAkses();
+};
+window.mb3BukaAkses = () => { openSection('mb3akses'); mb3LoadAkses(); };
+})();
+</script>
+
 
 </html>
